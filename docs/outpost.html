@@ -49,7 +49,7 @@
 
       <div class="note">
         <p><strong>The outpost daemon has not been publicly released. Read the cockpit sections of this page as a description of what is coming, not as something you can run.</strong></p>
-        <p><strong>trailhead ships the agent side; the daemon lives elsewhere.</strong> <code>trailhead install</code> installs the outpost plugin (two skills, a session hook, and an always-loaded rule) and the <code>trailhead outpost</code> lifecycle verbs. The web application those verbs manage is a separate checkout that is not part of the trailhead repository; its repository is not public, so only accounts that have been given access can clone and build it.</p>
+        <p><strong>trailhead ships the agent side; the daemon lives elsewhere.</strong> <code>trailhead install</code> installs the outpost plugin (the publish-site skill and an always-loaded rule) and the <code>trailhead outpost</code> lifecycle verbs. The web application those verbs manage is a separate checkout that is not part of the trailhead repository; its repository is not public, so only accounts that have been given access can clone and build it.</p>
         <p><strong>The lifecycle verbs need that checkout.</strong> <code>trailhead outpost</code> reads <code>~/.config/outpost/config.toml</code> and requires a <code>checkout</code> key holding the absolute path of a built outpost checkout. Without one, <code>trailhead outpost start</code> has nothing to start and fails cleanly saying so.</p>
         <p><strong>Publishing works without it.</strong> <code>/publish-site</code> into a vault validates, writes, and syncs with no daemon at all &mdash; but the link it prints is served by outpost, so you need the daemon to view what you published. Anything published into a camp workspace is only viewable through outpost.</p>
       </div>
@@ -87,7 +87,7 @@
         <li><strong>A lore vault&rsquo;s <code>sites/</code> tree</strong> &mdash; shared with the team. Publishing is a vault commit plus a sync; there is no build step and no hosting service. Every teammate running their own outpost opens it at <code>http://127.0.0.1:7314/&lt;vault&gt;/&lt;slug&gt;/</code>.</li>
         <li><strong>A camp workspace&rsquo;s <code>sites/</code> tree</strong> &mdash; scoped to one piece of work. It syncs nowhere, is never shared with teammates, and disappears when the workspace is torn down. That lifetime is the point: a PR walkthrough or a one-off analysis should not outlive the work it was for.</li>
       </ul>
-      <p>Serving is deliberately simple: directory index pages, a redirect to the trailing-slash form, content type by file extension, and a 404 for everything else. Symlinks, non-regular files, and path traversal are refused. Every page is served with a content policy that blocks requests to any origin other than the page&rsquo;s own, and the sites listener never sees the cockpit&rsquo;s login cookie, so a published page cannot act as you in the cockpit. If the sites port is already taken, the cockpit keeps running without sites.</p>
+      <p>Serving is deliberately simple: directory index pages, a redirect to the trailing-slash form, content type by file extension, and a 404 for everything else. Symlinks, non-regular files, and path traversal are refused. Every page is served with a content policy that blocks requests to any origin other than the page&rsquo;s own, and the cockpit refuses a change sent from any page that is not its own, so a published page cannot act as you in the cockpit. If the sites port is already taken, the cockpit keeps running without sites.</p>
 
       <h2>The plugin</h2>
       <p>The outpost plugin is what the agent sees. It has no command-line tool of its own and no subagents; the daemon verbs live in the <code>trailhead</code> CLI.</p>
@@ -100,7 +100,6 @@
           <tbody>
             <tr><td><code>/publish-site</code></td><td>Publishes a multi-file static site into a vault&rsquo;s <code>sites/</code> tree, or into the current camp workspace&rsquo;s, and hands back the link</td></tr>
             <tr><td>Always-loaded rule</td><td>Tells the agent to publish an HTML deliverable you are meant to look at &mdash; a report, dashboard, design doc, runbook &mdash; as a site instead of leaving a stray file, and how to pick vault or workspace</td></tr>
-            <tr><td>Session hook</td><td>Registers the agent session with outpost whenever a session starts, resumes, clears, or compacts. It never blocks or fails the session; when registration does not succeed, the reason is recorded as one line in a log</td></tr>
           </tbody>
         </table>
       </div>
@@ -122,14 +121,13 @@
             <tr><td><code>trailhead outpost stop</code></td><td>Stops the daemon and waits for it to exit. A no-op when nothing is running</td></tr>
             <tr><td><code>trailhead outpost status</code></td><td>Reports liveness plus a health probe, with structured exit codes (below)</td></tr>
             <tr><td><code>trailhead outpost restart</code></td><td>Rebuilds the checkout first, then restarts. A broken build leaves the running daemon untouched. Also works as &ldquo;build and start&rdquo; when nothing is running</td></tr>
-            <tr><td><code>trailhead outpost open</code></td><td>Opens the cockpit in your browser &mdash; only once the daemon is answering; otherwise it tells you to start it</td></tr>
             <tr><td><code>trailhead outpost enable</code></td><td>Registers the daemon with your host&rsquo;s supervisor &mdash; launchd on macOS, <code>systemd --user</code> on Linux &mdash; so it starts at boot or login and is restarted after a crash</td></tr>
             <tr><td><code>trailhead outpost disable</code></td><td>Deregisters and removes that supervisor entry. A no-op when nothing is registered</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p>Once a supervisor entry is registered, <code>start</code>, <code>stop</code>, <code>restart</code>, and <code>status</code> drive the supervisor instead of running the daemon themselves. A crash brings the daemon back; your own <code>stop</code> leaves it stopped. <code>enable</code> checks before writing anything: the build must exist and <code>node</code>, <code>git</code>, <code>lore</code>, and <code>tmux</code> must all be on your <code>PATH</code>. On Linux it also turns on lingering (<code>loginctl enable-linger</code>) so the daemon can start with nobody logged in, and prints the exact command to run by hand if it cannot.</p>
+      <p>Once a supervisor entry is registered, <code>start</code>, <code>stop</code>, <code>restart</code>, and <code>status</code> drive the supervisor instead of running the daemon themselves. A crash brings the daemon back; your own <code>stop</code> leaves it stopped. <code>enable</code> checks before writing anything: the build must exist and <code>node</code>, <code>git</code>, and <code>lore</code> must all be on your <code>PATH</code>. On Linux it also turns on lingering (<code>loginctl enable-linger</code>) so the daemon can start with nobody logged in, and prints the exact command to run by hand if it cannot.</p>
 
       <h3>Status exit codes</h3>
       <div class="table-scroll">
@@ -153,15 +151,14 @@
       <p>The agent and you read the same cockpit, and the agent must not be able to act as you inside it.</p>
       <ul>
         <li><strong>Loopback only.</strong> Both listeners bind <code>127.0.0.1</code>. outpost is a single-operator tool on a single machine; teammates each run their own.</li>
-        <li><strong>Reads are open; changes need you.</strong> Reading needs no credential, which is why a printed record link just works. Every request that changes anything needs a session cookie that the daemon gives only to your browser. It is never written anywhere the agent can read, never returned in a response, and never logged &mdash; so the agent has no way to send it. Changes are also checked against an origin allowlist, so another website cannot drive them from your browser.</li>
-        <li><strong>A separate operator tier.</strong> A small set of operator routes accepts only a per-boot credential, written at startup to a private file that only you can read; every restart mints a new one. It grants nothing on the cookie-protected routes, and the browser cookie grants nothing on it.</li>
+        <li><strong>No login, and no web page can drive it.</strong> The cockpit opens at its plain URL with no login, which is why a printed record link just works. It answers only requests addressed to this machine&rsquo;s loopback names, which blocks DNS rebinding, and it refuses any change sent from another site&rsquo;s page &mdash; including a page published on the sites listener next door. Nothing it serves changes a record or your settings; the one change it makes is a vault sync.</li>
       </ul>
 
       <h2>Honest limits</h2>
       <div class="note">
         <p><strong>The daemon is not publicly released.</strong> This is the big one. The lifecycle verbs manage a daemon you cannot currently obtain, and every link the skills and <code>lore</code> print points at it.</p>
         <p><strong>Single operator by design.</strong> outpost binds loopback and has no multi-user story. Sharing happens through the vault: a teammate sees a published site because they sync the vault and run their own outpost, not because they reach yours.</p>
-        <p><strong>It observes; it does not change your work.</strong> outpost will not remove, rebase, or open a workspace, or edit a record. Those stay with <code>camp</code> and <code>lore</code>. The one thing it starts is a tmux hub session, and only on an authenticated operator request.</p>
+        <p><strong>It observes; it does not change your work.</strong> outpost will not remove, rebase, or open a workspace, or edit a record. Those stay with <code>camp</code> and <code>lore</code>.</p>
         <p><strong>Claude Code is the only harness implemented.</strong> As with the rest of the suite.</p>
       </div>
 
