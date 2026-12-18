@@ -28,7 +28,7 @@ RETIRED_NAMES = (
     "portage detect-repos", "portage check-status", "portage evaluate-status",
     "portage wait-for-actionable", "portage await-outcome",
     "portage check-slice-branch", "portage approvals", "portage summarize",
-    "portage sidecar",
+    "portage sidecar", "portage eval-gate",
     # camp verbs
     "camp transfer", "camp env",
     # trailhead verbs

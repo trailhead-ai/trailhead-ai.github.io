@@ -76,10 +76,9 @@ auto_merge = false</pre>
         <p>With <code>auto_merge = true</code> the flag is unnecessary. Enable it only when you want the group merged without asking, and lean on branch protection if you want a human in the path.</p>
       </div>
 
-      <p>Two more checks apply whichever way a merge is authorized, and <code>--operator-directed</code> waives neither:</p>
+      <p>One more check applies whichever way a merge is authorized, and <code>--operator-directed</code> does not waive it:</p>
       <ul>
         <li><strong>Holds.</strong> <code>portage hold REPO BRANCH</code> marks a branch so <code>portage merge</code> refuses it, naming the hold and the release command, and <code>portage release REPO BRANCH</code> lifts it. The head branch is read from the pull request itself, never from what is checked out. A hold lives in this machine&rsquo;s portage state, so it does not bind a merge made by hand or through the code host.</li>
-        <li><strong>The merge-tier eval gate, when a group opts in.</strong> With <code>eval_gate = true</code> in the group&rsquo;s <code>[release]</code> block, a change that touches an eval case marked merge-only, or one that runs a split procedure, is refused unless <code>--eval-state</code> names a passing merge-tier gate run for that repository at the pull request&rsquo;s current head, and the merge is pinned to that head. <code>/portage:merge</code> plans and runs that gate before it merges. A group that has not opted in merges without it, unless you ask <code>/portage:merge</code> to run the gate for that one merge.</li>
       </ul>
 
       <p>The merge prints JSON listing what merged, what failed, and what was skipped, and exits nonzero if anything did not land. Merges happen through <code>portage merge</code>, never through the code host&rsquo;s auto-merge.</p>
@@ -97,10 +96,9 @@ auto_merge = false</pre>
             <tr><th>Command</th><th>What it does</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>portage merge --manifest PATH [--toml PATH] PAIRS...</code></td><td>Merge in dependency order with the checks above. Pairs are <code>path:pr_number:member_name</code>. <code>--operator-directed</code> records that you directed the merge (required when <code>auto_merge</code> is off); <code>--eval-state repo_path=state_dir</code>, repeatable, supplies a repository&rsquo;s merge-tier gate run.</td></tr>
+            <tr><td><code>portage merge --manifest PATH [--toml PATH] PAIRS...</code></td><td>Merge in dependency order with the checks above. Pairs are <code>path:pr_number:member_name</code>. <code>--operator-directed</code> records that you directed the merge (required when <code>auto_merge</code> is off). No eval runs at merge: what must pass before a merge runs in CI.</td></tr>
             <tr><td><code>portage eval start --plugin PATH --case NAME</code></td><td>Start a request for named eval cases of a plugin (<code>--case</code> is repeatable) and print its identifier.</td></tr>
             <tr><td><code>portage eval wait ID</code></td><td>Wait for a request, up to <code>--timeout-seconds</code>, and print each case&rsquo;s verdict.</td></tr>
-            <tr><td><code>portage eval-gate plan|run|verdict|splice</code></td><td>The merge-tier gate: select the cases a branch touches, run one, decide go or stop, and splice the result into a PR body.</td></tr>
             <tr><td><code>portage hold REPO BRANCH</code></td><td>Hold a branch so <code>portage merge</code> refuses it. <code>REPO</code> is an absolute path, as in a merge pair.</td></tr>
             <tr><td><code>portage release REPO BRANCH</code></td><td>Lift a hold. Yours to run, or the tool that placed it; an agent never lifts a hold on its own.</td></tr>
           </tbody>
