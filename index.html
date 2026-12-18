@@ -37,7 +37,7 @@
         <a class="btn btn-primary" href="docs/install.html">Get started</a>
         <a class="btn btn-ghost" href="docs/">Read the docs</a>
       </div>
-      <p class="meta-line">Apache-2.0 &middot; Five composable agent-plugins &middot; Python 3.11+, no third-party dependencies &middot; Start with memory, add the rest as you go</p>
+      <p class="meta-line">Apache-2.0 &middot; Composable agent-plugins &middot; Python 3.11+, no third-party dependencies &middot; Start with memory, add the rest as you go</p>
     </div>
   </header>
 
@@ -70,20 +70,20 @@
           <article class="tool">
             <div class="tool-head"><h3>camp</h3> <span class="tool-gap">Environment</span></div>
             <p>Real products are rarely one repo. camp treats a group of related repos as a single unit: one workspace cuts a git worktree across every repo in the group on a matching branch, provisioned by per-repo setup tasks so the whole thing comes up from a single command.</p>
-            <p>The unit of work becomes the whole product, not a lone checkout. Workspaces are isolated from each other, so you can keep several changes going at once without them colliding - and a bookmark points from a workspace back to the agent session you were running in it, so you can walk away and pick it up later.</p>
+            <p>The unit of work becomes the whole product, not a lone checkout. Workspaces are isolated from each other, so you can keep several changes going at once without them colliding - and each workspace keeps its own tmux session, so you can walk away and attach to it again later.</p>
             <p class="repo-link"><a href="docs/camp.html">camp documentation &rarr;</a></p>
           </article>
 
           <article class="tool">
             <div class="tool-head"><h3>craft</h3> <span class="tool-gap">Process</span></div>
-            <p>One-shot prompting does not do real engineering. craft is a roster of specialized subagents and a test-driven workflow that runs the real arc of a change - shape it, attack the spec before it freezes, plan it, prove the risky assumptions, build it test-first, then review - and treats that plan as a starting point, not a contract. It expects you to learn as you go: the agent proves shaky assumptions before anything gets built on them, and holds each decision until you actually have the facts to make it.</p>
-            <p>The work is split across isolated subagents rather than piled into one context - a TDD implementer per slice, a conformance gate behind it, a four-lens council when a decision is genuinely hard. Process, encoded - so the agent works the way a careful engineer would, not something that looks finished until you look closer.</p>
+            <p>One-shot prompting does not do real engineering. craft runs the real arc of a change - agree on what to build, attack the spec before anything is built from it, map the current stage into session-sized tasks, build each one test-first to a pull request, then review - and treats those tasks as a starting point, not a contract. It expects you to learn as you go: each stage is mapped from what the last one taught, and the agent comes back to you rather than guessing.</p>
+            <p>Work is sized by how far along the feature is and how costly a mistake would be, so a prototype is not gold-plated and a change that could lose data gets the audit and the proof. Fresh-context reviewers read the spec and the finished diff with no stake in either, and a four-lens council is there when a decision is genuinely hard. Process, encoded - so the agent works the way a careful engineer would, not something that looks finished until you look closer.</p>
             <p class="repo-link"><a href="docs/craft.html">craft documentation &rarr;</a></p>
           </article>
 
           <article class="tool">
             <div class="tool-head"><h3>portage</h3> <span class="tool-gap">Shipping</span></div>
-            <p>Shipping a change across several repos opens a window where one repo is ahead of the others. portage closes it - it treats the linked pull requests for a change as one release, watches CI on each, triages the failures and the review comments as they come in, and merges in the dependency order you declared so the group moves together instead of drifting out of sync.</p>
+            <p>Shipping a change across several repos opens a window where one repo is ahead of the others. portage closes it - it treats the pull requests for a change as one release and merges them in the dependency order you declared, so the group moves together instead of drifting out of sync.</p>
             <p>The unit of release becomes the group, not a lone pull request. Merging is opt-in and fail-closed: unless the group config grants standing authorization or you tell it to merge, portage stops with the pull requests ready and waits for you.</p>
             <p class="repo-link"><a href="docs/portage.html">portage documentation &rarr;</a></p>
           </article>
@@ -174,7 +174,7 @@
         <h2>It works with you, not for you.</h2>
         <div class="prose">
           <p>Trailhead does not force a way of working on you. The tools are separate on purpose - take lore for memory and keep whatever workflow you already like, whether that is a framework like superpowers or plain old Plan mode. craft&rsquo;s process is there when you want structure and out of the way when you don&rsquo;t. You wire up the parts that help and leave the rest.</p>
-          <p>Left alone, a model will happily act on a guess and hand you something confident and wrong. Trailhead does not make the model smarter - it gives your agent the habits of a careful engineer: prove a shaky assumption with a throwaway test before building on it, go research what it does not know instead of inventing it, and review its own work against the plan before calling it done. The model still does the thinking; Trailhead just makes sure it shows its work.</p>
+          <p>Left alone, a model will happily act on a guess and hand you something confident and wrong. Trailhead does not make the model smarter - it gives your agent the habits of a careful engineer: agree on what to build before building it, go research what it does not know instead of inventing it, and have someone who was not there review the work against what was asked before calling it done. The model still does the thinking; Trailhead just makes sure it shows its work.</p>
         </div>
       </div>
     </section>
@@ -216,7 +216,7 @@
           <details>
             <summary>Does it work with GitLab, or another host? <span class="chev">+</span></summary>
             <div class="answer">
-              <p>Not yet. lore, camp, and craft are host-agnostic - they only need git. portage reaches a code host to open, watch, and merge pull requests, and <strong>GitHub is the only provider implemented today</strong>. The provider sits behind its own interface, so adding another is a contained change rather than a rewrite.</p>
+              <p>Not yet. lore, camp, and craft are host-agnostic - they only need git. opening and merging pull requests reaches a code host, and <strong>GitHub is the only provider implemented today</strong>. The provider sits behind its own interface, so adding another is a contained change rather than a rewrite.</p>
             </div>
           </details>
 
@@ -230,7 +230,7 @@
           <details>
             <summary>How do I upgrade? <span class="chev">+</span></summary>
             <div class="answer">
-              <p><code>git pull</code> in the checkout and re-run <code>./bin/trailhead install</code>. Upgrades are additive - re-running install only adds, so removing something from your config never removes it from the install. To drop pieces, uninstall and re-install with a narrower config. Uninstalling keeps your data: the vault, your groups, and each plugin&rsquo;s data survive a later re-install.</p>
+              <p>Run <code>trailhead update</code>: it fast-forwards the checkout and re-wires every plugin, and rolls back if re-wiring fails. Upgrades are additive - re-running install only adds, so removing something from your config never removes it from the install. To drop pieces, uninstall and re-install with a narrower config. Uninstalling keeps your data: the vault, your groups, and each plugin&rsquo;s data survive a later re-install.</p>
             </div>
           </details>
 

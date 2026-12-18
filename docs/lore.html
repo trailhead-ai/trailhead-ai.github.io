@@ -79,7 +79,7 @@
             <tr><td><code>lesson</code></td><td>A mistake plus a concrete prevention check, so the same mistake is catchable next time</td></tr>
             <tr><td><code>task</code></td><td>Anything worth seeing through: implementation work, a deferred item, an abandoned approach, an external thing to watch. Carries <code>parent</code> and <code>depends-on</code> edges</td></tr>
             <tr><td><code>area</code></td><td>The mental model of a codebase area &mdash; files, gotchas, conventions. Feeds the area map</td></tr>
-            <tr><td><code>spec</code></td><td>A specification artifact, the input a plan is built from; its body is frozen once it is <code>ready</code></td></tr>
+            <tr><td><code>spec</code></td><td>A specification artifact, the input tasks are mapped from; its body is settled once it is <code>ready</code></td></tr>
             <tr><td><code>collaboration</code></td><td>Working-style preferences and conventions &mdash; how you want to be worked with</td></tr>
             <tr><td><code>blob</code></td><td>Freeform capture that genuinely fits nothing else</td></tr>
             <tr><td><code>session</code></td><td>One note per working session: the running candidate log</td></tr>
@@ -173,7 +173,6 @@
           </thead>
           <tbody>
             <tr><td><code>investigator</code></td><td>Deep cross-referenced investigation across vault notes <em>and</em> the code they describe &mdash; how does X work, why was Y built this way, what are the tradeoffs. Opus at the highest reasoning effort, in an isolated context so the research dump never reaches the main conversation</td></tr>
-            <tr><td><code>librarian</code></td><td>Searches and synthesizes across the vault taxonomy and returns a cited answer with wikilinks to source records. Has Bash only, and works exclusively through <code>lore search</code> and <code>lore record show</code> &mdash; never by scanning vault directories</td></tr>
             <tr><td><code>researcher</code></td><td>Cheap single-target lookups &mdash; find this note, this config option, this function &mdash; and the agent for polling <code>blocked</code>-status tasks to see whether anything cleared. Haiku at low effort</td></tr>
           </tbody>
         </table>
@@ -200,7 +199,9 @@
             <tr><td><code>lore task</code></td><td><code>list --vault &lt;name&gt;</code> (filter by <code>--status</code>, or <code>--runnable</code> for ready tasks whose dependencies are done) and <code>graph &lt;name&gt;</code> for the containment subtree plus depends-on edges</td></tr>
             <tr><td><code>lore pipeline</code></td><td>A read-only, cross-vault board of in-flight design work. <code>--vault</code> to narrow it, <code>--json</code></td></tr>
             <tr><td><code>lore vault</code></td><td><code>add</code> / <code>delete</code> / <code>ls</code> / <code>config</code>, plus <code>resolve --kind &lt;kind&gt;</code> to see where a write would route and <code>reformat</code> to rewrite every sidecar into canonical form. <code>add</code> takes <code>--scope</code> (including <code>read-only</code>), <code>--record</code>, <code>--shared</code>, and <code>--trusted</code></td></tr>
-            <tr><td><code>lore health</code></td><td>Report dangling links and links to dropped or superseded records, across every vault. Read-only</td></tr>
+            <tr><td><code>lore health</code></td><td>Report dangling links, links to dropped or superseded records, stale tasks, missing paths, and specs waiting to be distilled, across every vault. Read-only</td></tr>
+            <tr><td><code>lore validate</code></td><td>Check that records are well formed and their links resolve; exits non-zero on any finding. Read-only</td></tr>
+            <tr><td><code>lore distill-queue</code></td><td>List the specs waiting to be distilled into ADRs, and the deferred ones. Read-only</td></tr>
             <tr><td><code>lore signing</code></td><td><code>enable</code> / <code>status</code>: sign vault commits unattended with a host SSH key</td></tr>
             <tr><td><code>lore reindex</code></td><td>Rebuild the derived index from the vault tree</td></tr>
           </tbody>

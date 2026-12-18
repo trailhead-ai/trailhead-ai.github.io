@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trailhead concepts</title>
-  <meta name="description" content="The vocabulary the Trailhead plugins share - groups, workspaces, vaults, records, specs, slices, and the harness seam." />
+  <meta name="description" content="The vocabulary the Trailhead plugins share - groups, workspaces, vaults, records, specs, stages, tasks, and the harness seam." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -103,22 +103,22 @@
         Recall is <strong>pull-based</strong>: the agent searches the vault when it decides it needs to. Nothing automatically injects memory into your conversation.
       </div>
 
-      <h2>Specs, plans, slices, and tasks</h2>
+      <h2>Specs, stages, and tasks</h2>
       <p>This vocabulary belongs to <code>craft</code>, which runs the arc of a change.</p>
       <ul>
-        <li>A <strong>spec</strong> states the problem, the objectives, the acceptance criteria, and the non-goals. It starts as a draft and <strong>freezes</strong> once it has survived review &mdash; after that, new thinking means a new spec rather than a quiet edit.</li>
-        <li>The <strong>gauntlet</strong> is that review: parallel adversarial passes that attack a draft spec from independent angles before it freezes.</li>
+        <li>A <strong>spec</strong> states the problem, the objectives, the acceptance criteria, and the non-goals. It starts as a draft and is <strong>settled</strong> once it has survived review &mdash; after that, a correction goes through <code>/lore:correct</code> rather than a quiet edit.</li>
+        <li><strong>Spec review</strong> is that review: a fresh-context reader attacks the draft, and on a sensitive spec the security and reliability lenses read beside it, before it moves to <code>ready</code>.</li>
+        <li>A feature&rsquo;s <strong>stage</strong> &mdash; Prove, Use, or Harden &mdash; says how complete its current version must be. Each acceptance criterion names the stage it is needed at, and a change&rsquo;s <strong>tier</strong> &mdash; trivial, normal, or sensitive &mdash; says how careful the work must be.</li>
+        <li>A <strong>task</strong> is a self-contained piece of work one session can build to a pull request: what is wrong, what to build, what it is done when, and its tier. Mapping a stage turns its criteria into tasks, linked so a task is free once what it needs is done.</li>
         <li>The <strong>council</strong> is a panel of four lenses &mdash; builder, breaker, attacker, advocate &mdash; convened on a hard decision and then synthesized.</li>
-        <li>A <strong>plan</strong> turns a frozen spec into ordered <strong>slices</strong>. Each slice is independently committable and gets built and checked on its own.</li>
-        <li>A <strong>standalone task</strong> is a leaf with no parent plan and no child slices &mdash; a single self-contained piece of work. <strong>Refining</strong> one promotes it from <code>open</code> to <code>ready</code> by filling in what it delivers, how it will be tested, and which files it touches.</li>
-        <li>An <strong>ADR</strong> records a design decision durably. Once active it is treated as immutable &mdash; changing your mind means writing a new ADR that supersedes it.</li>
+        <li>An <strong>ADR</strong> records a design decision durably, written after the work that settled it. Once active it is treated as immutable &mdash; changing your mind means writing a new ADR that supersedes it.</li>
       </ul>
 
       <h2>Harnesses, plugins, skills, and subagents</h2>
       <p>A <strong>harness</strong> is the agent application you drive &mdash; Claude Code today. Trailhead never speaks to a harness directly from its shared code; everything goes through the <strong>harness seam</strong>, one interface that harness-specific code implements. Adding a new harness means writing that one implementation, with no changes to the shared install path.</p>
-      <p>A <strong>plugin</strong> is one of the five tools. What a plugin actually gives your agent comes in two forms:</p>
+      <p>A <strong>plugin</strong> is one of the tools. What a plugin actually gives your agent comes in two forms:</p>
       <ul>
-        <li>A <strong>skill</strong> is a procedure the agent follows &mdash; invoked by name, like <code>/craft:plan</code>, or triggered when the situation matches.</li>
+        <li>A <strong>skill</strong> is a procedure the agent follows &mdash; invoked by name, like <code>/craft:build</code>, or triggered when the situation matches.</li>
         <li>A <strong>subagent</strong> is a specialist dispatched into its own fresh context to do one job and report back a conclusion. This is what keeps bulky work &mdash; reading logs, diffs, wide searches &mdash; from filling up the main conversation.</li>
       </ul>
       <p>You can install plugins individually, and within a plugin you can install individual skills and subagents. Everything you wire in costs context on every turn, so narrow installs are a genuine optimization.</p>
@@ -129,7 +129,7 @@
         <table>
           <thead><tr><th>Dependency</th><th>Why</th></tr></thead>
           <tbody>
-            <tr><td><code>craft</code> &rarr; <code>lore</code></td><td>craft stores specs, plans, tasks, and ADRs through a note store; lore is the only implemented provider</td></tr>
+            <tr><td><code>craft</code> &rarr; <code>lore</code></td><td>craft stores specs, tasks, and ADRs as lore records, through the <code>lore</code> CLI</td></tr>
             <tr><td><code>portage</code> &rarr; <code>camp</code></td><td>portage reads the repository set and release settings from the camp group definition</td></tr>
           </tbody>
         </table>

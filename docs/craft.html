@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trailhead docs - craft</title>
-  <meta name="description" content="craft is Trailhead's process plugin: adversarial rituals for shaping, planning, building test-first, reviewing, and distilling &mdash; run by specialist subagents in isolated contexts." />
+  <meta name="description" content="craft is Trailhead's process plugin: settle a spec, review it, map each stage into tasks, build each task to a pull request, review, and distill what was decided." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -45,67 +45,61 @@
     <main class="docs-main">
       <p class="eyebrow">Plugin</p>
       <h1>craft &mdash; process</h1>
-      <p class="lede">craft is the engineering process your agent actually follows: rituals for shaping an idea into a settled spec, delivering it one vertical slice at a time &mdash; each planned, built test-first, and reviewed &mdash; and condensing what you learned into decision records. Each stage is run by a specialist subagent in its own context.</p>
+      <p class="lede">craft is the engineering process your agent follows: settle what to build in a spec, review the spec before anything is built from it, map its current stage into tasks, build each task in its own session to a pull request with CI green, review the whole change, and condense what was decided into decision records. A small roster of subagents does the reading and reviewing in fresh contexts.</p>
 
       <p>An agent given a task and no process will produce something. It will look plausible, it will compile, and it will be reviewed by nobody &mdash; least of all by the model that just wrote it, which has every token of its own reasoning in context and no distance from it. The failure mode is not bad code. It is code that quietly answers a slightly different question than the one you asked, built on an assumption nobody checked, with the reasoning that justified it buried in a conversation that is about to be compacted away.</p>
 
-      <p>Three things go wrong, and they compound. Intent drifts: the change that lands is not the change that was described, and the gap only shows up later, in production or in a code review that has to reconstruct the intent from the diff. Context blows out: one long session accumulates raw test output, full diffs, log dumps, and exploratory dead ends until the model doing the expensive thinking is spending most of its budget re-reading noise. And nothing is ever adversarially checked: the same context that produced a design also evaluates it, so the assumptions that were wrong at the start are still wrong at the end, having never met a reader whose job was to break them.</p>
-
-      <p>craft is the counter-structure. It is a set of skills your agent invokes by name and a roster of subagents those skills dispatch, with the discipline written down where the agent will read it: interrogate before you plan, freeze before you build, prove an unknown before you build on it, write the test before the implementation, and let someone who was not there review the result.</p>
+      <p>craft is the counter-structure. It is a set of skills your agent invokes by name and a roster of subagents those skills dispatch, with the discipline written down where the agent will read it: agree on what to build before building it, size the work to the feature&rsquo;s stage, write the test before the implementation when the test is worth writing, and let someone who was not there review the result.</p>
 
       <div class="note">
-        <p><strong>craft has no command-line tool.</strong> Unlike <code>lore</code>, <code>camp</code>, and <code>portage</code>, there is nothing to run from a shell. craft is skills and subagents only &mdash; it exists inside your harness and nowhere else. The scripts that ship with it are internal helpers the skills and agents run themselves &mdash; gates that check a ritual&rsquo;s output before it is written, gatherers that assemble what a ritual reads, and resolvers like the maturity check below &mdash; plus the leak-gate pair, which installs as a git hook.</p>
+        <p><strong>craft has no command-line tool.</strong> Unlike <code>lore</code>, <code>camp</code>, and <code>portage</code>, there is nothing to run from a shell. craft is skills and subagents only &mdash; it exists inside your harness and nowhere else. The scripts that ship with it are helpers the skills run themselves: gates that check a spec or a record before it is written, the mutation check that proves a test guards what it claims to, the test-value scripts, and the leak gate described below.</p>
       </div>
 
-      <h2>The core idea: split the work, not the context</h2>
+      <h2>The loop</h2>
 
-      <p>Every craft ritual is an orchestration. The session you are talking to decides what needs doing and dispatches a subagent to do it; the subagent works in an isolated context, and only its conclusion comes back. The raw material &mdash; ten thousand lines of test output, a full <code>base..HEAD</code> diff, a log file, the contents of six source files it read to answer one question &mdash; never enters the main conversation at all.</p>
+      <p>The main path runs from an idea to landed, reviewed, recorded work:</p>
+      <pre>brainstorm &rarr; spec-review &rarr; (map-stage &rarr; build &rarr; review)* &rarr; distill</pre>
+      <p>The bracketed loop runs once per stage of the feature (see <a href="#stage-and-tier">stage and tier</a> below). Each step hands a concrete artifact to the next, and each step is a separate session you start: nothing in the loop runs on its own.</p>
 
-      <p>That buys two things at once. The first is economics: the expensive model never pays to read raw logs. A test run comes back as pass or fail from a cheap model; a log becomes the four relevant lines; a documentation lookup becomes one <code>path:line</code> pointer. The second matters more. Because each subagent starts fresh, it is a genuinely independent reader. The reviewer that checks a slice has never seen the argument that produced it. The agent attacking a spec&rsquo;s premises has no investment in the spec. Adversarial review is not a prompt asking a model to be critical of itself &mdash; it is a different context, given the artifact and not the reasoning behind it.</p>
+      <h3>brainstorm &mdash; an idea to a draft spec</h3>
+      <p><code>/craft:brainstorm</code> works out with you what to build and why. It reads the vault and the code first, then asks only what they cannot tell it &mdash; one question at a time, each with its recommended answer. It describes the finished feature, then proposes the crudest first version that proves the idea, and settles the feature&rsquo;s stage, what the first version skips, and which stage each acceptance criterion is needed at. It writes one <strong>spec</strong> at status <code>draft</code> once you agree with its playback, and stops there. Work whose what and why are already settled skips brainstorm and goes straight to a task.</p>
 
-      <p>The tiering follows from this. Cheap, fast models run the mechanical helpers. Mid-tier models write code against a clear contract. The most capable models are reserved for the roles where fresh eyes actually change the answer: review, troubleshooting, architecture, research.</p>
+      <h3>spec-review &mdash; the spec before anything is built from it</h3>
+      <p><code>/craft:spec-review</code> reviews a draft spec adversarially; the session that runs it settles the findings itself rather than handing them on. A fresh-context reader, <code>spec-reader</code>, reads the spec cold and reports what would make a builder guess: criteria two careful builders would read differently, criteria that contradict each other or the non-goals, an objective no criterion checks, and claims about the code that are not true. On a Sensitive spec the security and reliability lenses read beside it. The session settles every finding itself &mdash; fixed, accepted, or dropped, each with its reason &mdash; asks you only about direction (a change to what the spec is for), and moves the spec to <code>ready</code>.</p>
 
-      <h2>The ritual arc</h2>
+      <h3>map-stage &mdash; a stage to tasks</h3>
+      <p><code>/craft:map-stage</code> turns the current stage of a ready spec into self-contained tasks, each sized to one session, linked so a task is free only once what it needs is done. Every criterion tagged with the current stage is covered by exactly one task; nothing from a later stage becomes a task, because what this stage teaches usually changes what the next should be. Each task is a whole capability that ships and can be checked on its own, never one layer of one. There is no plan document and no stop for approval: the tasks are the plan.</p>
 
-      <p>The main path runs from a fuzzy idea to landed, reviewed, recorded work:</p>
-      <pre>brainstorm &rarr; gauntlet &rarr; (slice &rarr; plan &rarr; execute &rarr; review)* &rarr; tidy-followups &rarr; distill</pre>
-      <p>The bracketed loop runs once per slice, delivering a settled spec one vertical increment at a time, and <code>/craft:drive</code> runs one turn of it end to end. Each stage hands a specific artifact to the next, and the handoffs are the point &mdash; a stage can only start when the previous one has produced something concrete enough to attack.</p>
-
-      <h3>brainstorm &mdash; fuzzy idea to draft spec</h3>
-      <p>You say you have been thinking about something. <code>/craft:brainstorm</code> first resolves the declared maturity of every repository the work touches (see <a href="#project-maturity">Project Maturity</a> below), then interrogates: what problem, why now, what does done look like, what is explicitly out of scope, what happens when it fails and how would you know. It does not write anything until the understanding is shared and confirmed. A brainstorm exits with exactly one spec: when discovery turns up more than one spec&rsquo;s worth of work, it specs the smallest piece that still delivers value and captures the rest as deferred tasks. The output is a <strong>spec</strong> at status <code>draft</code> &mdash; problem, objectives, maturity, acceptance criteria, required interfaces, non-goals, constraints, UI direction, open questions. Brainstorm cannot advance it; that edge belongs to the gauntlet.</p>
-
-      <h3>gauntlet &mdash; adversarial passes before the spec settles</h3>
-      <p><code>/craft:gauntlet</code> runs eight passes in parallel against a draft spec, each in an isolated context: fact verification (the falsifiable claims, checked), premise attack, the four council lenses, an internal-consistency audit, and a plan-divergence probe. The main session adjudicates rather than delegating the synthesis, and hands back one compact recommendation &mdash; a synthesis, a recommended outcome, and a proposed disposition for each Critical &mdash; which you accept or override in a single round-trip. Only then is the spec stamped with its review provenance and flipped to <code>ready</code>. All eight passes are required &mdash; if a pass agent is not installed, the gauntlet names it and stops rather than presenting a partial review as a complete one.</p>
-
-      <h3>slice &mdash; choose the next increment</h3>
-      <p><code>/craft:slice</code> reads the <code>ready</code> spec fresh, derives the slices still left to build, and chooses the smallest next one that clears the value floor. A <strong>slice</strong> is a vertical increment: when it is done, the system is observably more valuable to the spec&rsquo;s own consumer. The skill states that value claim to you, then writes the chosen slice as an <code>in-progress</code> parent task linked to the spec. Slices are chosen one at a time, against current information, and the choice is made again after each one ships &mdash; which is why the spec stays <code>ready</code> for the whole loop rather than being decomposed up front.</p>
-
-      <h3>plan &mdash; one slice to a task graph</h3>
-      <p><code>/craft:plan</code> runs against that slice parent. It explores the codebase, proposes approaches, designs end to end, names the known unknowns, and decomposes the slice into <strong>tasks</strong>. Each task can be built, tested, and committed on its own, and each carries its test contract &mdash; the behaviors that must fail as tests before any implementation exists. A task that defers its tests is not a valid task. The plan then goes through a mandatory council review before it is presented for your approval.</p>
-
-      <h3>execute &mdash; task by task, gated</h3>
-      <p><code>/craft:execute</code> is a controller loop, not a builder. It walks the task graph in topological order, dispatching only runnable leaves. For each task: if it rests on an unresolved unknown, an <code>assumption-prover</code> writes a throwaway test that proves or disproves it before anything is built on top. Then an <code>executor</code> writes the failing tests, implements, mutation-checks every test-contract item, and commits. Then, scaled to the size of the change, a <code>drift-gate</code> checks conformance behind the task &mdash; did the diff deliver what the plan said, does the executor&rsquo;s status claim hold against the actual change, is the next task unblocked. Quality and style are explicitly out of scope for that gate; they are deferred to whole-change review, not dropped.</p>
-      <p>Once every task is terminal, a sequential pipeline runs on the whole change: a test-runner gate, a <code>simplifier</code> pass that removes cross-task duplication and dead scaffolding the incremental build left behind, a whole-change correctness review, a conditional security audit, the flow-out ritual that writes what was learned back to memory, and the close. The security phase is fail-closed &mdash; any ambiguity about whether it should run means it runs.</p>
+      <h3>build &mdash; one task to a pull request</h3>
+      <p><code>/craft:build</code> builds one task in a plain session, from its goal and <strong>Done when</strong> to a pull request with CI green, not merged. The session writes the code itself. How much it tests follows the task&rsquo;s tier and its feature&rsquo;s stage; a change to prose an agent follows (a skill, an agent, a rule) is tested by running its eval cases. Once the work passes, one fresh-context <code>code-reviewer</code> reads the task and the diff; a Sensitive task also gets a <code>security-auditor</code> pass, and its pull request carries the audit&rsquo;s findings and a break-the-code proof for each test that guards the costly outcome. The session then pushes, opens the pull request, waits for CI, and fixes what it finds. A parent task with child tasks is built the same way, child by child, on one branch.</p>
+      <p>The session asks you only for a credential or access it lacks, anything touching production or customers, a costly call it cannot test or undo, or a Done when that cannot be met as written. Everything else it decides and notes in the pull request.</p>
 
       <h3>review &mdash; the whole change</h3>
-      <p><code>/craft:review</code> dispatches <code>code-reviewer</code> against the full <code>base..HEAD</code> diff and its intent document, in a fresh context with no memory of how the change was built. It returns findings categorized Critical / Important / Minor &mdash; not fixes, and not style opinions. It runs standalone before a merge, and again as execute&rsquo;s correctness phase.</p>
-
-      <h3>drive &mdash; one turn of the loop</h3>
-      <p><code>/craft:drive</code> takes a <code>ready</code> spec through one slice end to end: it runs the slice, plan, and execute procedures inline, hands the branch to portage, closes the slice, and stops at the slice boundary to report. Choosing reports one of three outcomes &mdash; a chosen slice, a spec with nothing left to build, or an early stop. The driver resolves nothing it does not own: a slice that spans more than one repository is escalated rather than assigned to a guess.</p>
-
-      <h3>tidy-followups &mdash; what is worth doing now</h3>
-      <p>Building a spec leaves follow-ups behind. Once the slice loop has ended, <code>/craft:tidy-followups</code> gathers every follow-up recorded against the spec and presents a reasoned shortlist &mdash; the ones worth doing now, each with a one-line reason waiting would make it costlier &mdash; and lists the rest by title. It writes nothing until you confirm the chosen set. Then it refines each chosen follow-up and nests the ones that qualify under one new buildable parent, ending with the commands to build it and to distill.</p>
+      <p><code>/craft:review</code> dispatches <code>code-reviewer</code> against the full <code>base..HEAD</code> diff and its intent document, in a fresh context with no memory of how the change was built. It returns findings categorized Critical / Important / Minor &mdash; not fixes, and not style opinions. Beside it, <code>test-value-reviewer</code> judges only the tests the change added or altered, against the kinds of test that look like coverage and are not. For a security-sensitive diff, <code>security-auditor</code> runs in parallel.</p>
 
       <h3>distill &mdash; finished work to ADRs</h3>
-      <p><code>/craft:distill</code> is the backward pass and the last stage. It reads completed spec and task work, clusters related specs into logical design changes rather than drafting one record per spec, and drafts one <strong>ADR</strong> per design change &mdash; only for decisions a future implementer would get wrong without knowing. Nothing is written until a human has dispositioned every draft. On approval it creates the ADRs, supersedes the decision records they absorbed so each points at the ADR that replaced it, re-synthesizes the area profiles the work touched, and flips the member specs <code>complete</code>. It is the only path that marks a spec complete.</p>
+      <p><code>/craft:distill</code> is the backward pass and the last step. It reads completed spec and task work, clusters related specs into logical design changes rather than drafting one record per spec, and drafts one <strong>ADR</strong> per design change &mdash; only for decisions a future implementer would get wrong without knowing. Nothing is written until you have dispositioned every draft. On approval it creates the ADRs, re-synthesizes the area profiles the work touched, and flips the member specs <code>complete</code>. It is the only path that marks a spec complete.</p>
 
-      <h3>refine and polish &mdash; the two side entrances</h3>
-      <p>Not all work arrives through a spec. <code>/craft:refine</code> takes a <strong>standalone task</strong> &mdash; one with no parent and no children &mdash; and promotes it from <code>open</code> to <code>ready</code> by drafting its Delivers / Test contract / Files payload from the code and the vault, citing every derived answer, and escalating only an irreducible operator decision. It is self-serve by default: it fills gaps itself before it involves a human. <code>/craft:execute</code> runs the same procedure inline when handed a standalone <code>open</code> task, from the same shared document, so the two callers cannot drift apart.</p>
-      <p><code>/craft:polish</code> handles the other end: a batch of post-implementation fix-ups. It collects the list, resolves any ambiguity with you in one consolidated turn, writes a brief, and dispatches <code>executor</code> to do the mechanical work in a cheaper context &mdash; keeping iteration off the main session&rsquo;s expensive tokens.</p>
+      <h3>consult &mdash; the council on a hard question</h3>
+      <p><code>/craft:consult</code> convenes the four-lens council &mdash; builder, breaker, attacker, advocate &mdash; on one question or decision, as four parallel subagents in isolated contexts, and synthesizes what comes back in the main session. Use it when a question genuinely spans buildability, reliability, security, and user experience; a question that fits one lens goes to that one agent.</p>
+
+      <h2 id="stage-and-tier">Stage and tier</h2>
+
+      <p>Two measures size every piece of work, and they answer different questions. A feature&rsquo;s <strong>stage</strong> says how complete its current version must be:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Stage</th><th>What it means</th><th>Done when</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Prove</strong></td><td>The idea works end to end, once. The happy path only; shortcuts are fine and written down.</td><td>One real run works</td></tr>
+            <tr><td><strong>Use</strong></td><td>People rely on it day to day. The paths real users hit, the errors they see, and the shortcuts that hurt them.</td><td>Real users use it without the operator stepping in</td></tr>
+            <tr><td><strong>Harden</strong></td><td>It holds up over time and at scale: edge cases, updates and migrations, self-checks.</td><td>&mdash;</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A change&rsquo;s <strong>tier</strong> says how careful it must be: <strong>trivial</strong> (no behaviour changes, or one obvious change that is cheap to undo), <strong>normal</strong> (new or changed behaviour that is reversible and caught by tests), or <strong>sensitive</strong> (a mistake would lose data, leak something, cost money, or be hard to undo). Stage limits the scope and tier sets the rigour inside it. A spec records its stage in a <code>## Stage</code> section, and each acceptance criterion carries the stage it is needed at; a concern that belongs to a later stage is written down against that stage, never built now.</p>
+      <p>Tier also decides testing. A test is worth writing when the bug it would catch is likely and costly enough to outweigh what the test costs to keep; before writing one, the agent checks whether an existing test already catches the break. Trivial work gets no new test, normal work one contract test per behaviour, and sensitive work adds the boundary and failure-path tests that decide the costly outcome, each proved by breaking the code and watching it fail.</p>
 
       <h2>Skills</h2>
-
-      <p>Fifteen skills are selectable at install time. The default installs all of them; a hand-picked subset is possible but has one dependency worth knowing (see the note below the table).</p>
 
       <div class="table-scroll">
         <table>
@@ -113,63 +107,36 @@
             <tr><th>Skill</th><th>Purpose</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>/craft:brainstorm</code></td><td>Interrogate a fuzzy idea until the understanding is shared, then settle it into a draft spec</td></tr>
-            <tr><td><code>/craft:gauntlet</code></td><td>Run the adversarial review a draft spec must survive before it advances to <code>ready</code></td></tr>
-            <tr><td><code>/craft:slice</code></td><td>Choose the next vertical slice from a <code>ready</code> spec, state its value claim, and write it as a parent task</td></tr>
-            <tr><td><code>/craft:plan</code></td><td>Design a chosen slice end to end and decompose it into buildable, test-first tasks</td></tr>
-            <tr><td><code>/craft:execute</code></td><td>Build a plan task by task, or a standalone task as its own unit, via dispatched subagents</td></tr>
+            <tr><td><code>/craft:brainstorm</code></td><td>Reach a shared understanding of what to build, then write it as one draft spec with its first stage</td></tr>
+            <tr><td><code>/craft:spec-review</code></td><td>Review a draft spec adversarially, settle every finding, and move it to <code>ready</code></td></tr>
+            <tr><td><code>/craft:map-stage</code></td><td>Map a ready spec&rsquo;s current stage into self-contained, session-sized tasks with the dependencies between them</td></tr>
+            <tr><td><code>/craft:build</code></td><td>Build one task in this session, from its Done when to a pull request with CI green</td></tr>
             <tr><td><code>/craft:review</code></td><td>Dispatch a whole-change review against the intent document in a fresh context</td></tr>
-            <tr><td><code>/craft:drive</code></td><td>Drive one turn of a <code>ready</code> spec&rsquo;s slice loop &mdash; choose, plan, build, hand to portage &mdash; then stop and report</td></tr>
-            <tr><td><code>/craft:tidy-followups</code></td><td>Shortlist a finished spec&rsquo;s follow-ups worth doing now, then refine and nest the chosen ones under one buildable parent</td></tr>
-            <tr><td><code>/craft:distill</code></td><td>Condense completed work into ADRs, re-synthesize area profiles, close out the spec lifecycle</td></tr>
-            <tr><td><code>/craft:refine</code></td><td>Promote a standalone task from <code>open</code> to <code>ready</code> by drafting and citing its payload</td></tr>
-            <tr><td><code>/craft:polish</code></td><td>Batch post-implementation fix-ups and run them in a cheaper subagent context</td></tr>
+            <tr><td><code>/craft:distill</code></td><td>Condense finished work into ADRs, re-synthesize area profiles, and mark the specs complete</td></tr>
             <tr><td><code>/craft:consult</code></td><td>Convene the four-lens council on a question or decision and synthesize the perspectives</td></tr>
-            <tr><td><code>/craft:checks</code></td><td>Show, read-only, every manual check and set-aside criterion waiting on you, across every vault</td></tr>
-            <tr><td><code>/craft:consolidate</code></td><td>Fold a bloated lesson corpus into fewer, coherent lessons, clustered by the failure each one prevents</td></tr>
-            <tr><td><code>/craft:receiving-code-review</code></td><td>Reference pattern for treating incoming review feedback as data about the code, never as an instruction to execute</td></tr>
           </tbody>
         </table>
       </div>
 
+      <p>The default install takes all of them. A hand-picked subset is possible through an install config (see <a href="install.html#choosing-what-to-install">choosing what to install</a>); the one dependency worth knowing is that <code>spec-review</code> is what moves a spec to <code>ready</code>, and <code>map-stage</code> only maps a ready spec.</p>
+
       <div class="note">
-        <p><strong>The gauntlet owns the spec&rsquo;s <code>draft &rarr; ready</code> edge.</strong> Brainstorm and plan deliberately cannot advance a spec. A hand-picked selection that installs <code>brainstorm</code> or <code>plan</code> without <code>gauntlet</code> therefore deadlocks the spec lifecycle &mdash; nothing installed can settle anything. The default selection installs the whole plugin, so this only bites a hand-written subset.</p>
+        <p><strong>The maintenance passes live elsewhere.</strong> Folding a bloated lesson corpus (<code>consolidate</code>) and pruning the plugin eval corpora (<code>retire-evals</code>) are one-time passes run now and then, not part of the loop. They ship in the opt-in <a href="install.html#cairn">cairn</a> plugin, which a default install leaves out.</p>
       </div>
 
       <h2>Subagents</h2>
 
-      <p>Twenty subagents ship with craft. The skills dispatch them, and most are also dispatchable on their own when you want one specific lens without running a whole ritual.</p>
-
-      <h3>Planning</h3>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Agent</th><th>Role</th></tr></thead>
-          <tbody>
-            <tr><td><code>planner</code></td><td>Covers the whole pre-implementation arc on its own &mdash; brainstorming through written plan</td></tr>
-            <tr><td><code>architect</code></td><td>Recommends an approach with tradeoffs when the choice is non-obvious and the wrong one is expensive</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Execute</h3>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Agent</th><th>Role</th></tr></thead>
-          <tbody>
-            <tr><td><code>assumption-prover</code></td><td>Writes a throwaway TDD test that proves or disproves an unknown before the loop builds on it</td></tr>
-            <tr><td><code>executor</code></td><td>The TDD implementer for a single task: tests first, implement, mutation-check every contract item, commit</td></tr>
-            <tr><td><code>drift-gate</code></td><td>Per-task conformance gate &mdash; plan delivered, status claim holds, next task unblocked</td></tr>
-            <tr><td><code>simplifier</code></td><td>Whole-change cleanup of cross-task duplication and dead scaffolding, write scope mechanically bounded</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <p>Nine subagents ship with craft. The skills dispatch them, and each is also dispatchable on its own when you want one specific lens. For deep research, a build reaches for lore&rsquo;s <code>investigator</code> (see the <a href="lore.html">lore page</a>).</p>
 
       <h3>Review</h3>
       <div class="table-scroll">
         <table>
           <thead><tr><th>Agent</th><th>Role</th></tr></thead>
           <tbody>
-            <tr><td><code>code-reviewer</code></td><td>Whole-change reviewer against the intent document, in a context with no memory of the build</td></tr>
+            <tr><td><code>code-reviewer</code></td><td>Whole-change reviewer against the task or spec the change built, in a context with no memory of the build. Findings, not fixes</td></tr>
+            <tr><td><code>test-value-reviewer</code></td><td>Judges only the tests a change added or altered: redundant, a receipt for an edit, incidental, or inert</td></tr>
+            <tr><td><code>security-auditor</code></td><td>Audits an existing diff, PR, or module against OWASP and authz correctness, ranked by severity</td></tr>
+            <tr><td><code>spec-reader</code></td><td>Reads a draft spec cold and reports what would make a builder guess, build the wrong thing, or fail to tell when it is done</td></tr>
           </tbody>
         </table>
       </div>
@@ -186,90 +153,39 @@
           </tbody>
         </table>
       </div>
-
-      <h3>The spec gauntlet</h3>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Agent</th><th>Role</th></tr></thead>
-          <tbody>
-            <tr><td><code>premise-attacker</code></td><td>Attacks the framing and load-bearing assumptions &mdash; licensed to argue this should not be built as written</td></tr>
-            <tr><td><code>consistency-auditor</code></td><td>Audits the spec against itself: every objective has a criterion, every criterion is testable, nothing contradicts</td></tr>
-            <tr><td><code>divergence-prober</code></td><td>Builds two conformant implementations and reports every point they diverge &mdash; each one a decision the spec left to chance</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <p><code>breaker</code> and <code>attacker</code> also read a Sensitive spec beside <code>spec-reader</code> during spec review.</p>
 
       <h3>Helpers</h3>
       <div class="table-scroll">
         <table>
           <thead><tr><th>Agent</th><th>Role</th></tr></thead>
           <tbody>
-            <tr><td><code>researcher</code></td><td>Deep investigation for open-ended how and why questions spanning multiple files or systems</td></tr>
-            <tr><td><code>troubleshooter</code></td><td>Root-cause diagnosis for bugs, flakes, and crashes &mdash; returns a hypothesis with evidence, not a fix</td></tr>
-            <tr><td><code>doc-finder</code></td><td>Locates the documentation for one API, option, or concept and returns a pointer plus the minimum excerpt</td></tr>
-            <tr><td><code>test-runner</code></td><td>Runs the suites and returns pass/fail without dumping the output into the main context</td></tr>
-            <tr><td><code>log-sifter</code></td><td>Extracts the relevant slice from a long log &mdash; errors, one request, a time window</td></tr>
-            <tr><td><code>security-auditor</code></td><td>Audits an existing diff, PR, or module against OWASP and authz correctness, ranked by severity</td></tr>
+            <tr><td><code>test-runner</code></td><td>Runs the suite it is given and returns pass/fail without dumping the output into the main context. A cheap model at low effort</td></tr>
           </tbody>
         </table>
       </div>
 
       <h2>Vocabulary</h2>
 
-      <p>The rituals share a small set of terms. They are worth reading once, because the skills use them precisely.</p>
-
       <h3>Spec</h3>
-      <p>The what and why of a change, and the artifact everything downstream is checked against. A spec walks <code>draft &rarr; ready &rarr; complete</code>. It stays <code>draft</code> through brainstorming, the gauntlet moves it to <code>ready</code>, it holds <code>ready</code> for the whole slice loop because another slice can always be added, and distill marks it <code>complete</code>. Once <code>ready</code> it is <strong>settled</strong>, and lore refuses an ordinary edit to its body. A correction that stays inside what the spec already decides is an in-place amend, made through <code>/lore:correct</code>. If planning or implementation surfaces something that would change its objectives, acceptance criteria, or non-goals, you do not edit it &mdash; you re-enter brainstorming and produce a new spec that links back. Task-level uncertainty (which library, how to name a module) is resolved inline in planning instead; the bounce-back rule is for shifts in what and why, not how.</p>
+      <p>The what and why of a feature, and the artifact everything downstream is checked against: problem, objectives, acceptance criteria, non-goals, and a <code>## Stage</code> section. A spec walks <code>draft &rarr; ready &rarr; complete</code>. Spec review moves it to <code>ready</code>, it holds <code>ready</code> while its stages are mapped and built, and distill marks it <code>complete</code>. Once <code>ready</code> it is <strong>settled</strong>, and lore refuses an ordinary edit to its body: a correction goes through <code>/lore:correct</code>, which decides between an in-place amend and a new, superseding spec.</p>
+
+      <h3>Task</h3>
+      <p>A unit of work one session can build from a fresh start to a pull request. A task says what is wrong, what to build, what it is <strong>Done when</strong>, which tests it needs, what is left out, its tier, and its feature&rsquo;s stage. Tasks link to their spec and carry <code>depends-on</code> edges to the tasks they need, so a worker can pick up whatever is free. A task too big for one session is split into tasks that each ship on their own.</p>
 
       <h3>ADR</h3>
-      <p>An architecture decision record: context, decision, consequences, alternatives rejected, kept to roughly one screenful on the theory that a decision that does not fit a screen is usually two decisions. An ADR walks <code>draft &rarr; active</code>, and from <code>active</code> to <code>superseded</code> or <code>dropped</code>. <strong>Once <code>active</code> its body is frozen</strong> &mdash; an in-scope correction is an amend, and changing your mind creates a new, superseding ADR rather than an edit. The supersession is recorded as an edge, so a reader landing on the old record finds the new one.</p>
-
-      <h3>Slice, plan, and task</h3>
-      <p>A <strong>slice</strong> is a vertical increment of a spec: when it is done, the spec&rsquo;s consumer is observably better off. Its quality bar is valuable, small, and testable. Slices are chosen one at a time by <code>/craft:slice</code>, and each is written as a parent <code>task</code> record linked to its spec.</p>
-      <p>A <strong>plan</strong> is not a document. It is that parent plus one child task per component-shaped unit of work beneath the slice, wired with containment edges and ordered with dependency edges. A <strong>task</strong> can be built, tested, and committed independently, and it carries a test contract. The graph is not frozen at plan time &mdash; a task that turns out too large is split, new work is appended, and the graph stays the single source of truth for what is left. The parent is never dispatched as a unit of work.</p>
-
-      <h3>Standalone task vs plan task</h3>
-      <p>A <strong>standalone task</strong> has no parent and no children: it is the whole unit of work. A <strong>plan task</strong> is a child of a parent plan. The distinction is determined mechanically from the record graph, never by reading the prose, because the two have opposite handling &mdash; a standalone task is refined and then executed as its own unit, while a plan task found on its own means the run was rooted in the wrong place and should be re-rooted at its parent.</p>
-
-      <h3>Delivers / Test contract / Files</h3>
-      <p>The payload that makes a task executable. <strong>Delivers</strong> is what is complete and testable when the task is done. <strong>Test contract</strong> is the behaviors the failing tests must verify before any implementation code exists. <strong>Files</strong> is what gets created or modified. A task without this payload is not ready; producing it is exactly what refine does, and every derived answer in it must cite the code it came from.</p>
-
-      <h3>The gauntlet</h3>
-      <p>The adversarial review a draft spec survives before it settles: eight parallel passes, run on every spec with no skip flag. The main session adjudicates &mdash; never a subagent &mdash; and proposes a disposition for every Critical, which you accept or override in one round-trip. A Critical left at <code>revise</code> holds the spec at <code>draft</code> and sends its finding back for another round: the spec has not yet survived, which is the review working rather than the spec failing.</p>
+      <p>An architecture decision record: context, decision, consequences, alternatives rejected, kept to roughly one screenful. An ADR walks <code>draft &rarr; active</code>, and from <code>active</code> to <code>superseded</code> or <code>dropped</code>. <strong>Once <code>active</code> its body is frozen</strong> &mdash; changing your mind creates a new, superseding ADR, and the supersession is recorded as an edge so a reader landing on the old record finds the new one.</p>
+      <p>craft authors ADRs in one direction only. Distill reads work that already landed and condenses the decisions it embodies, so an ADR records what the code actually settled rather than what was intended before anyone built it. A decision worth noting before the work starts is a lightweight lore <code>decision</code> record, captured as you go.</p>
 
       <h3>The council</h3>
-      <p>The four-lens panel &mdash; builder, breaker, attacker, advocate &mdash; dispatched as four parallel calls in isolated contexts. Members do not see each other&rsquo;s responses, each rates severity against a written Critical bar for its own lens, and the synthesis is always done by the main session. Membership is single-sourced, so the planning skill&rsquo;s council step, the gauntlet&rsquo;s lens pass, and <code>/craft:consult</code> all convene the same panel.</p>
+      <p>The four-lens panel, dispatched as four parallel calls in isolated contexts. Members do not see each other&rsquo;s responses, each rates severity against a written Critical bar for its own lens, and the synthesis is always done by the main session. Membership is defined once, so every skill that convenes the panel convenes the same one.</p>
 
-      <h3>ADRs are written backward</h3>
-      <p>craft authors ADRs in one direction only. Distill reads work that already landed and condenses the decisions it embodies, so an ADR records what the code actually settled rather than what was intended before anyone built it. Neither brainstorm nor the gauntlet produces an ADR. A decision worth noting before the work starts is a lightweight lore <code>decision</code> record, captured as you go &mdash; and distill later supersedes it with the ADR that absorbs it.</p>
-
-      <h3 id="project-maturity">Project Maturity</h3>
-      <p>A repository declares its standard of care in a <code>## Project Maturity</code> section of its agent-instruction file (<code>CLAUDE.md</code>, for example), naming one of <code>prototype</code>, <code>early</code>, or <code>production</code>:</p>
-      <pre>## Project Maturity
-
-early</pre>
-      <p>The level calibrates how hard the rituals push on five concerns: backwards compatibility, migration and backfill, rollback and reversibility, production failure visibility, and cross-consumer blast radius. A gap in any of them is a Minor finding for a prototype, Important for an early project, and Critical in production. Brainstorm resolves the level for every repository the work touches before it starts asking questions, records it in the spec, and the council&rsquo;s reviewers read it from there. A repository that declares nothing is treated as <code>production</code>, and so is a section that is ambiguous &mdash; one naming more than one level, or a file with two such sections &mdash; so keep any comparison to another level out of the section body.</p>
-
-      <h3>Status tokens</h3>
-      <p>Subagents in the execute loop return a fixed vocabulary rather than prose, so the controller can branch on it:</p>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Token</th><th>Meaning and handling</th></tr></thead>
-          <tbody>
-            <tr><td><code>DONE</code></td><td>The task is built and committed. Proceed to the conformance gate.</td></tr>
-            <tr><td><code>DONE_WITH_CONCERNS</code></td><td>Built, but with caveats. Correctness or scope concerns are addressed before review; observations are noted and the loop continues.</td></tr>
-            <tr><td><code>NEEDS_CONTEXT</code></td><td>The prompt was insufficient. Supply what was missing and re-dispatch at the same tier &mdash; this is not a model-capability problem.</td></tr>
-            <tr><td><code>BLOCKED</code></td><td>The work could not proceed. Diagnose the cause &mdash; missing context, insufficient reasoning capacity, a task that is too large, or a wrong plan &mdash; before re-dispatching. Re-running the same prompt hoping for a different result is explicitly called out as a red flag.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>The <code>assumption-prover</code> returns <code>VALIDATED</code> or <code>INVALIDATED</code> alongside the same two escape tokens. An invalidated assumption stops the build &mdash; the design may need to change, and building on top of it is the specific failure the prover exists to prevent.</p>
+      <h3>Eval cases</h3>
+      <p>Prose an agent follows &mdash; a skill, an agent, a rule &mdash; is behaviour, and its tests are eval cases: a prompt, a fixture, and graders that run a real agent on the prose and score what it did. A change to such prose runs the cases that measure it as part of its build, and a change to what the agent would do gets its case written first and run against the old prose to see it fail. Each plugin keeps its cases beside its prose; <code>portage eval</code> runs them (see the <a href="portage.html">portage page</a>).</p>
 
       <h2>Where craft keeps its records</h2>
 
-      <p>Specs, plans, tasks, and ADRs are lore records, and craft never writes them as files itself. Every ritual creates and updates them through the <code>lore</code> CLI, following one shared reference the skills read at runtime: the spec, plan, and task bodies are rendered from craft&rsquo;s own templates and piped to <code>lore record create</code>, a plan&rsquo;s graph is built from <code>--parent</code> and <code>--depends-on</code> edges, and status moves through <code>lore record update</code>, validated against each kind&rsquo;s vocabulary.</p>
-
-      <p>That is why craft &mdash; alone among the plugins &mdash; has a dependency: it needs lore for storage. If the <code>lore</code> CLI is absent entirely, the planner falls back to a documented manual-write path.</p>
+      <p>Specs, tasks, and ADRs are lore records, and craft never writes them as files itself. Every skill creates and updates them through the <code>lore</code> CLI: bodies are rendered from craft&rsquo;s own templates and piped to <code>lore record create</code>, a task&rsquo;s links are <code>--parent</code> and <code>--depends-on</code> edges, and status moves through <code>lore record update</code>, validated against each kind&rsquo;s vocabulary. That is why craft &mdash; alone among the plugins &mdash; has a dependency: it needs lore for storage.</p>
 
       <div class="note">
         <p><strong>craft is never a dependency of the other plugins</strong> &mdash; nothing in lore, camp, portage, or outpost requires it, and you can run any of them without it. The dependency runs the other way: craft needs lore to store what it produces.</p>
@@ -279,18 +195,17 @@ early</pre>
 
       <p>craft ships a small, generic guard for a specific problem: working in a private repo and a public one at the same time, and accidentally committing a private string &mdash; an internal service name, a customer identifier, an unreleased product codename &mdash; into the repo that ships publicly.</p>
 
-      <p>The gate is denylist-driven and <strong>ships zero private strings itself</strong>. Every forbidden token lives in a machine-local denylist file that is never tracked in any repository, one regex per line, matched case-insensitively. <code>scripts/install-hooks.sh</code> installs the gate as a pre-commit hook; the installer is idempotent and chain-safe, so an existing pre-commit hook is preserved and runs first, and because <code>.git/hooks/</code> is never committed, the absolute paths baked into the generated hook stay on your machine.</p>
+      <p>The gate is denylist-driven and <strong>ships zero private strings itself</strong>. Every forbidden token lives in a machine-local denylist file that is never tracked in any repository, one regex per line, matched case-insensitively. Run <code>scripts/leak_gate.py</code> from craft&rsquo;s plugin directory as a pre-commit hook (a <code>repo: local</code> hook in <code>.pre-commit-config.yaml</code>, for example), passing every tree that ships publicly. <code>--optional-denylist</code> layers extra patterns on top and is skipped when the file is absent, so a committed file of non-identifying patterns can pair with a machine-local file of identifying ones.</p>
 
-      <p><strong>It is fail-closed.</strong> A missing, unreadable, or pattern-empty denylist makes the gate exit <code>2</code> &mdash; an error, not a pass. It exits <code>0</code> only when it actually certified the tree clean, <code>1</code> when it found a leak (printing <code>relpath:lineno:token</code> for each hit), and never <code>0</code> when it could not check. A gate that silently passes when its configuration is missing is worse than no gate, because you would trust it.</p>
+      <p><strong>It is fail-closed.</strong> A missing, unreadable, or pattern-empty required denylist makes the gate exit <code>2</code> &mdash; an error, not a pass. It exits <code>0</code> only when it actually certified the tree clean, <code>1</code> when it found a leak (printing <code>relpath:lineno:token</code> for each hit), and never <code>0</code> when it could not check.</p>
 
       <h2>Scope and honest limits</h2>
 
       <div class="note">
-        <p><strong>There is no CLI, and no vanilla usage.</strong> craft only exists inside an agent harness. If you want to use the process without an agent, there is nothing here for you &mdash; the skills are instructions written for a model, and the subagents are dispatched by one.</p>
+        <p><strong>There is no CLI, and no vanilla usage.</strong> craft only exists inside an agent harness. The skills are instructions written for a model, and the subagents are dispatched by one.</p>
+        <p><strong>Every step is a session you start.</strong> Nothing in the loop runs unattended: you start each build, each review, and each distill, and a build stops at a pull request that waits for you to merge it.</p>
+        <p><strong>A task must fit one session.</strong> A build that would outgrow its context is split before any code is written. map-stage sizes tasks to roughly a day&rsquo;s work, and a hand-written task that is too big is the builder&rsquo;s first thing to flag.</p>
         <p><strong>Claude Code is the only harness implemented.</strong> The subagent dispatch and skill-invocation model craft depends on is wired through Trailhead&rsquo;s harness seam, but Claude Code is what ships today.</p>
-        <p><strong>lore is a hard dependency.</strong> Specs, plans, tasks, and ADRs are lore records, and craft has no other place to keep them.</p>
-        <p><strong>The rituals are not cheap.</strong> Eight parallel gauntlet passes, a four-lens council review, per-task conformance gates, and a whole-change pipeline all cost tokens and wall-clock time. Every skill carries an explicit skip gate for exactly this reason: a change with two tasks, no unknowns, and a hundred lines of scope should just be built, and the skills say so.</p>
-        <p><strong>Several review disciplines are enforced by prompt, not by machinery.</strong> The gauntlet halts on a missing pass agent and the simplifier&rsquo;s write scope is checked mechanically, but the bulk of craft&rsquo;s discipline is instructions an agent chooses to follow. It works because the instructions are specific and the checks are staged &mdash; not because anything stops a model that decides to skip a step.</p>
       </div>
 
       <div class="pager"><a class="prev" href="camp.html"><span class="dir">Previous</span> &larr; camp</a><a class="next" href="portage.html"><span class="dir">Next</span> portage &rarr;</a></div>

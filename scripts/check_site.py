@@ -9,6 +9,32 @@ ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 failures = []
 notes = []
 
+# Names of skills, agents and commands that trailhead no longer ships. The
+# site must not present any of them as something a reader can use.
+RETIRED_NAMES = (
+    # craft skills
+    "/craft:gauntlet", "/craft:slice", "/craft:plan", "/craft:execute",
+    "/craft:drive", "/craft:refine", "/craft:polish", "/craft:tidy-followups",
+    "/craft:checks", "/craft:consolidate", "/craft:receiving-code-review",
+    "sweep-followups", "restore-followups", "tidy-followups",
+    # craft and lore agents
+    "planner", "architect", "assumption-prover", "executor", "drift-gate",
+    "simplifier", "premise-attacker", "consistency-auditor", "divergence-prober",
+    "troubleshooter", "doc-finder", "log-sifter", "librarian", "gauntlet",
+    # the unattended drive loop
+    "ranger",
+    # portage agents, skills and verbs
+    "green-driver", "updater", "/portage:pull_request",
+    "portage detect-repos", "portage check-status", "portage evaluate-status",
+    "portage wait-for-actionable", "portage await-outcome",
+    "portage check-slice-branch", "portage approvals", "portage summarize",
+    "portage sidecar",
+    # camp verbs
+    "camp transfer", "camp env",
+    # trailhead verbs
+    "trailhead gateway", "trailhead outpost open", "outpost-gateway",
+)
+
 html_files = sorted(ROOT.rglob("*.html"))
 html_files = [p for p in html_files if ".git" not in p.parts and ".claude" not in p.parts]
 
@@ -88,6 +114,29 @@ for path in html_files:
             if re.search(rf"(?i)\b{dead}\b", slot):
                 failures.append(
                     f'{rel}: dead tool name "{dead}" used as a name in "{slot.strip()[:60]}"'
+                )
+                break
+
+    # Skills, agents and commands trailhead no longer ships, checked in the same
+    # name slots plus h4-h6 headings and <pre> blocks (tags stripped), where
+    # commands and examples are written. A name counts only as a whole token,
+    # optionally behind its plugin prefix ("craft:executor"), so "researcher"
+    # (a lore agent) or "camp envelope" never match a retired name by accident.
+    retired_slots = list(name_slots)
+    retired_slots += re.findall(r"<h[456][^>]*>(.*?)</h[456]>", visible, flags=re.DOTALL)
+    retired_slots += [
+        re.sub(r"<[^>]+>", "", block)
+        for block in re.findall(r"<pre[^>]*>(.*?)</pre>", visible, flags=re.DOTALL)
+    ]
+    for gone in RETIRED_NAMES:
+        pattern = (
+            rf"(?:(?<![\w:/-])|(?<=craft:)|(?<=lore:)|(?<=portage:))"
+            rf"{re.escape(gone)}(?![\w-])"
+        )
+        for slot in retired_slots:
+            if re.search(pattern, slot):
+                failures.append(
+                    f'{rel}: retired name "{gone}" used as a name in "{slot.strip()[:60]}"'
                 )
                 break
 
