@@ -12,7 +12,9 @@ name: site checks
 #   - retired tool names ("forge", "landing") never return AS TOOL NAMES --
 #     both are also ordinary English verbs, so the check looks only where this
 #     site writes names (inside <code> and headings), not at bare prose
-#   - the landing page shows all six shipped tools
+#   - skills, agents and commands trailhead no longer ships never appear as
+#     names, checked in the same name slots
+#   - the landing page shows the five main tools
 #   - tags balance and every page has a <title>
 on:
   pull_request:

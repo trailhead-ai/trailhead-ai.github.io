@@ -75,7 +75,7 @@
             <tr><td><strong>Task</strong></td><td>A named, multi-step provisioning unit referenced per member. Steps are argv lists (never a shell string) with <code>{repo_root}</code> / <code>{worktree}</code> / <code>{workspace}</code> / <code>{slug}</code> placeholders. Carries <code>phase</code> (<code>provision</code>, the default, or <code>activate</code>), <code>required</code> (default <code>false</code>), and <code>timeout_seconds</code>. Completion is recorded per member in the manifest, so a task that finished <code>ok</code> is never re-run &mdash; only failed and never-run tasks execute.</td></tr>
             <tr><td><strong>Harness profile</strong></td><td>Optional <code>[harness]</code> block: <code>doc_files</code> (the workspace doc to write, default <code>CLAUDE.md</code>), <code>binary</code> (harness binary name, default <code>claude</code> &mdash; only its basename is read; camp does not launch it), <code>inject</code> (<code>claude-hook</code> or <code>stdout</code>), and <code>pretrust</code> (pre-seed Claude Code&rsquo;s per-directory trust flag, default <code>true</code>).</td></tr>
             <tr><td><strong>Account</strong></td><td>Optional <code>[launch] account</code> key naming the harness account a group works under, such as <code>~/.claude-work</code>. Every pane in the group&rsquo;s sessions starts on it. Every declared account is also added to camp&rsquo;s credential deny list, so no session window can be rooted in one.</td></tr>
-            <tr><td><strong>Host</strong></td><td>Another machine you declare in <code>~/.config/camp/hosts.toml</code>. Workspace verbs that take <code>--host &lt;name&gt;</code> run the same command on that machine over SSH, and <code>camp transfer</code> moves a workspace to it.</td></tr>
+            <tr><td><strong>Host</strong></td><td>Another machine you declare in <code>~/.config/camp/hosts.toml</code>. Workspace verbs that take <code>--host &lt;name&gt;</code> run the same command on that machine over SSH.</td></tr>
             <tr><td><strong>Drift</strong></td><td>How far a member&rsquo;s branch has moved from its base: ahead and behind counts, and whether its upstream is gone, reported per member by <code>camp status</code>. Separately, <code>camp doctor</code> checks that the workspace manifest, git&rsquo;s own worktree list, and the instance registry agree; see <a href="#limits">honest limits</a> for the registry half.</td></tr>
           </tbody>
         </table>
@@ -180,9 +180,7 @@ camp_bin = "/home/you/.local/state/trailhead/bin/camp"</pre>
 
       <p><code>camp new</code>, <code>camp attach</code>, <code>camp status</code>, <code>camp stop</code>, and <code>camp remove</code> all take <code>--host &lt;name&gt;</code>. The group resolves on this machine &mdash; from <code>--group</code>, or from your current directory &mdash; and is forwarded by name, so the far side needs a group configured under the same name with its member repos already cloned. <code>camp list --host &lt;name&gt;</code> lists every group&rsquo;s workspaces on one machine; <code>camp list --all-hosts</code> (<code>-a</code>) lists this group&rsquo;s workspaces on every declared machine plus this one, and <code>-ag</code> widens that to every group.</p>
 
-      <p><code>camp transfer &lt;slug&gt; --to &lt;peer&gt;</code> moves a workspace to a declared peer: its committed history, its working-tree content, and the conversations rooted in it, with ownership moving to the peer as the last step. <code>--dry-run</code> previews every check without moving anything. Each member declares an <code>excluded</code> list of regenerable paths such as <code>node_modules</code> &mdash; an empty list is a valid answer, but a member that declares nothing is refused by name. A failed transfer exits with a code that says whether ownership moved and whether re-running is safe; <code>camp --help</code> lists them.</p>
-
-      <p><code>camp env</code> works with the dev environments running in Docker on this machine and on the hosts you opt in with an <code>env_hosts</code> list in <code>hosts.toml</code>. <code>camp env ls</code> lists them, <code>camp env attach &lt;name&gt;</code> puts one on this machine&rsquo;s localhost at its standard ports, and <code>camp env status</code> and <code>camp env detach</code> show and end the attachment. An environment appears once its containers carry camp&rsquo;s <code>camp.env.group</code> and <code>camp.env.name</code> labels.</p>
+      <p>In a cmux terminal, <code>camp pick</code> opens a fuzzy picker over every camp session on every declared host and opens the one you choose, or creates a new one. It needs <code>fzf</code>.</p>
 
       <h2>Hooks camp writes into your repos</h2>
 
@@ -214,8 +212,7 @@ camp_bin = "/home/you/.local/state/trailhead/bin/camp"</pre>
             <tr><td><code>camp sync [--force] [--json]</code></td><td>Fast-forward each member&rsquo;s canonical checkout to <code>origin/main</code>.</td></tr>
             <tr><td><code>camp rebase [--onto &lt;branch&gt;] [--name &lt;slug&gt;]</code></td><td>Rebase the workspace branches.</td></tr>
             <tr><td><code>camp foreach [--fail-fast] [--json] &lt;cmd&gt;</code></td><td>Run a command in each member worktree.</td></tr>
-            <tr><td><code>camp transfer &lt;slug&gt; --to &lt;peer&gt; [--dry-run] [--overwrite] [--json]</code></td><td>Move a workspace, its conversations, and its ownership to a declared peer host.</td></tr>
-            <tr><td><code>camp env ls [HOST]</code> / <code>attach &lt;target&gt;</code> / <code>status</code> / <code>detach</code></td><td>List dev environments / put one on this machine&rsquo;s localhost / show / end the attachment. Any cwd.</td></tr>
+            <tr><td><code>camp pick</code></td><td>In cmux, fuzzy-pick a session on any declared host and open it, or create one. Needs <code>fzf</code>.</td></tr>
             <tr><td><code>camp doctor [--json]</code></td><td>Read-only health check: toolchain resolution plus manifest, git-worktree, and registry consistency.</td></tr>
             <tr><td><code>camp --version</code> / <code>camp --which</code></td><td>Version and resolved group / the resolved binary path.</td></tr>
           </tbody>
@@ -263,10 +260,10 @@ api  web
 
       <div class="note">
         <p><strong>Sessions need tmux.</strong> Without it, <code>camp new</code> still creates the workspace and prints its path, with a warning that it could not reach a session, and <code>camp attach</code> refuses. <code>camp new --no-session</code> is the way to work without tmux on purpose.</p>
-        <p><strong>Dev-environment orchestration is not camp&rsquo;s job.</strong> <code>camp env</code> lists and forwards environments, but never starts, builds, or health-checks them. Provisioning a workspace is what you write into tasks, nothing more.</p>
+        <p><strong>Dev-environment orchestration is not camp&rsquo;s job.</strong> camp never starts, builds, or health-checks a dev environment. Provisioning a workspace is what you write into tasks, nothing more.</p>
         <p><strong><code>camp rebase</code> leaves conflicts for you.</strong> A member whose rebase conflicts is named and left mid-rebase in its worktree; camp carries on with the rest and exits nonzero.</p>
         <p><strong>Registry-drift detection is a placeholder.</strong> Nothing writes the instance registry, so <code>camp doctor</code>&rsquo;s registry consistency check always reports no drift. The manifest and git-worktree halves of that check are real.</p>
-        <p><strong>Host names are trusted, not checked.</strong> Every machine a transfer runs between must declare its own, different <code>self_name</code>. Two machines sharing a name pass every ownership check on both sides, and nothing catches it for you.</p>
+        <p><strong>Host names are trusted, not checked.</strong> Every machine must declare its own, different <code>self_name</code>. Two machines sharing a name are indistinguishable to camp, and nothing catches it for you.</p>
         <p><strong>Claude Code is the only harness implemented.</strong> Harness profiles do support <code>AGENTS.md</code>-style doc files and a <code>stdout</code> injection floor that works with any tool, but the session hooks, conversation recording, and the trust pre-seed are Claude Code integrations.</p>
       </div>
 

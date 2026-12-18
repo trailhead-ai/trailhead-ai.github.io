@@ -132,32 +132,32 @@ the offset query degrades past about 50k rows.</pre>
       <p>Workspaces are isolated, so you can keep several open at once and switch between them without them interfering &mdash; <code>camp attach</code> from inside one session moves you to another without closing the first.</p>
 
       <h2>Step 5 &mdash; Run a change through craft</h2>
-      <p>Now start an agent session in a pane of the workspace&rsquo;s tmux session &mdash; run <code>claude</code> there &mdash; and let it run the arc of the change. The rituals are invoked as skills:</p>
+      <p>Now start an agent session in a pane of the workspace&rsquo;s tmux session &mdash; run <code>claude</code> there &mdash; and work the change through craft. Each step is a skill you invoke, and each one stops when its part is done:</p>
 
       <div class="table-scroll">
         <table>
           <thead><tr><th>When</th><th>Invoke</th><th>What happens</th></tr></thead>
           <tbody>
-            <tr><td>The idea is still fuzzy</td><td><code>/craft:brainstorm</code></td><td>The agent interrogates it into a draft spec &mdash; problem, objectives, acceptance criteria, non-goals</td></tr>
-            <tr><td>The spec is drafted</td><td><code>/craft:gauntlet</code></td><td>Parallel adversarial passes attack it before it freezes</td></tr>
-            <tr><td>The spec is frozen</td><td><code>/craft:plan</code></td><td>It becomes an ordered set of independently committable slices</td></tr>
-            <tr><td>The plan is approved</td><td><code>/craft:execute</code></td><td>Each slice is built test-first by a dispatched subagent, with a conformance gate behind it</td></tr>
-            <tr><td>The work is built</td><td><code>/craft:review</code></td><td>A reviewer with no memory of how it was built reads the whole change against its intent</td></tr>
+            <tr><td>The idea is still fuzzy</td><td><code>/craft:brainstorm</code></td><td>The agent works it out with you into a draft spec &mdash; problem, objectives, acceptance criteria, non-goals, and the first stage</td></tr>
+            <tr><td>The spec is drafted</td><td><code>/craft:spec-review</code></td><td>A fresh-context reader attacks it, the session settles each finding, and the spec moves to <code>ready</code></td></tr>
+            <tr><td>The spec is ready</td><td><code>/craft:map-stage</code></td><td>Its current stage becomes self-contained tasks, each sized to one session</td></tr>
+            <tr><td>A task is free</td><td><code>/craft:build</code></td><td>One session builds it test-first, has a fresh reviewer read the diff, and opens a pull request with CI green</td></tr>
+            <tr><td>The stage is built</td><td><code>/craft:distill</code></td><td>The decisions the work settled become ADRs, and the spec is marked complete</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p>You do not need all of it. For a small, well-understood change, skip to <code>/craft:execute</code>. For a genuinely hard decision, <code>/craft:consult</code> convenes four reviewers &mdash; architecture, reliability, security, and user experience &mdash; and synthesizes their answers.</p>
+      <p>You do not need all of it. For a small, well-understood change, describe it and run <code>/craft:build</code> directly. For a genuinely hard decision, <code>/craft:consult</code> convenes four reviewers &mdash; architecture, reliability, security, and user experience &mdash; and synthesizes their answers.</p>
 
-      <p>The plan is a starting point, not a contract. When a slice turns up something the plan did not anticipate, that is expected: the agent proves shaky assumptions before building on them and comes back to you rather than guessing.</p>
+      <p>The tasks are a starting point, not a contract. When building one turns up something the spec did not anticipate, that is expected: the agent comes back to you with a recommendation rather than guessing, and a later stage is mapped from what this one taught.</p>
 
       <h2>Step 6 &mdash; Ship it</h2>
-      <p>If your change spans several repositories, it becomes several pull requests that need to merge in the right order. That is what portage is for:</p>
+      <p>Each build session ends at its own pull request with CI green. If your change spans several repositories, that is several pull requests that need to merge in the right order. That is what portage is for:</p>
 
 <pre><span class="c"># in your agent session</span>
-/portage:pull_request create</pre>
+/portage:merge</pre>
 
-      <p>That pushes every active repository, opens linked pull requests, and starts watching CI. Then <code>/portage:pull_request monitor</code> watches the checks, triages failures and review comments, and reports when everything is clean.</p>
+      <p>That finds the workspace&rsquo;s open pull requests and merges them in the dependency order your group declares.</p>
 
       <div class="note">
         <strong>Nothing merges unless you authorize it.</strong> Merging is fail-closed: unless <code>auto_merge</code> is set in your group's release configuration, portage stops with the pull requests ready and waits for you to tell it to merge. Setting <code>auto_merge</code> grants standing authorization and is a deliberate act. See the <a href="portage.html">portage page</a> before you enable it.
@@ -180,7 +180,7 @@ the offset query degrades past about 50k rows.</pre>
       <div class="card-grid">
         <a class="card" href="concepts.html">
           <h3>Concepts</h3>
-          <p>The shared vocabulary in one place &mdash; groups, workspaces, records, specs, and slices.</p>
+          <p>The shared vocabulary in one place &mdash; groups, workspaces, records, specs, stages, and tasks.</p>
         </a>
         <a class="card" href="lore.html">
           <h3>lore in depth</h3>
@@ -188,7 +188,7 @@ the offset query degrades past about 50k rows.</pre>
         </a>
         <a class="card" href="craft.html">
           <h3>craft in depth</h3>
-          <p>Every ritual and all the specialist subagents behind them.</p>
+          <p>Every step of the loop and the subagents behind them.</p>
         </a>
       </div>
 
