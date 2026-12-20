@@ -160,7 +160,7 @@ the offset query degrades past about 50k rows.</pre>
       <p>That finds the workspace&rsquo;s open pull requests and merges them in the dependency order your group declares.</p>
 
       <div class="note">
-        <strong>Nothing merges unless you authorize it.</strong> Merging is fail-closed: unless <code>auto_merge</code> is set in your group's release configuration, portage stops with the pull requests ready and waits for you to tell it to merge. Setting <code>auto_merge</code> grants standing authorization and is a deliberate act. See the <a href="portage.html">portage page</a> before you enable it.
+        <strong>Nothing merges unless you say so.</strong> The merge skill stops with the pull requests ready and waits for you to tell it to merge. See the <a href="portage.html">portage page</a> for what it checks.
       </div>
 
       <p>You will need the GitHub CLI (<code>gh</code>) authenticated, and GitHub is the only code host implemented today.</p>
