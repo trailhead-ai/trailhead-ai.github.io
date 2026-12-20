@@ -80,8 +80,6 @@
       <h3>distill &mdash; finished work to ADRs</h3>
       <p><code>/craft:distill</code> is the backward pass and the last step. It reads completed spec and task work, clusters related specs into logical design changes rather than drafting one record per spec, and drafts one <strong>ADR</strong> per design change &mdash; only for decisions a future implementer would get wrong without knowing. Nothing is written until you have dispositioned every draft. On approval it creates the ADRs, re-synthesizes the area profiles the work touched, and flips the member specs <code>complete</code>. It is the only path that marks a spec complete.</p>
 
-      <h3>consult &mdash; the council on a hard question</h3>
-      <p><code>/craft:consult</code> convenes the four-lens council &mdash; builder, breaker, attacker, advocate &mdash; on one question or decision, as four parallel subagents in isolated contexts, and synthesizes what comes back in the main session. Use it when a question genuinely spans buildability, reliability, security, and user experience; a question that fits one lens goes to that one agent.</p>
 
       <h2 id="stage-and-tier">Stage and tier</h2>
 
@@ -112,7 +110,6 @@
             <tr><td><code>/craft:map-stage</code></td><td>Map a ready spec&rsquo;s current stage into self-contained, session-sized tasks with the dependencies between them</td></tr>
             <tr><td><code>/craft:build</code></td><td>Build one task in this session, from its Done when to a pull request with CI green</td></tr>
             <tr><td><code>/craft:distill</code></td><td>Condense finished work into ADRs, re-synthesize area profiles, and mark the specs complete</td></tr>
-            <tr><td><code>/craft:consult</code></td><td>Convene the four-lens council on a question or decision and synthesize the perspectives</td></tr>
           </tbody>
         </table>
       </div>
@@ -125,7 +122,7 @@
 
       <h2>Subagents</h2>
 
-      <p>Nine subagents ship with craft. The skills dispatch them, and each is also dispatchable on its own when you want one specific lens. For deep research, a build reaches for lore&rsquo;s <code>investigator</code> (see the <a href="lore.html">lore page</a>).</p>
+      <p>Five subagents ship with craft. The skills dispatch them, and each is also dispatchable on its own when you want one specific lens. For deep research, a build reaches for lore&rsquo;s <code>investigator</code> (see the <a href="lore.html">lore page</a>).</p>
 
       <h3>Review</h3>
       <div class="table-scroll">
@@ -139,19 +136,17 @@
         </table>
       </div>
 
-      <h3>The council &mdash; four lenses</h3>
+      <h3>Spec-review lenses</h3>
       <div class="table-scroll">
         <table>
           <thead><tr><th>Agent</th><th>Lens</th><th>Reviews for</th></tr></thead>
           <tbody>
-            <tr><td><code>builder</code></td><td>Builder</td><td>How to build it &mdash; architecture, structure, libraries, prior art</td></tr>
             <tr><td><code>breaker</code></td><td>Reliability</td><td>How we know it works and how it behaves when it does not &mdash; edge cases, failure modes, recovery</td></tr>
             <tr><td><code>attacker</code></td><td>Security</td><td>Red team &mdash; authn/authz, secrets, injection, PII, threat model</td></tr>
-            <tr><td><code>advocate</code></td><td>User advocate</td><td>The end user &mdash; UX clarity, error messaging, accessibility, where someone gets stuck</td></tr>
           </tbody>
         </table>
       </div>
-      <p><code>breaker</code> and <code>attacker</code> also read a Sensitive spec beside <code>spec-reader</code> during spec review.</p>
+      <p><code>breaker</code> and <code>attacker</code> read a Sensitive spec beside <code>spec-reader</code> during spec review, and each is dispatchable on its own.</p>
 
       <h2>Vocabulary</h2>
 
@@ -165,8 +160,6 @@
       <p>An architecture decision record: context, decision, consequences, alternatives rejected, kept to roughly one screenful. An ADR walks <code>draft &rarr; active</code>, and from <code>active</code> to <code>superseded</code> or <code>dropped</code>. <strong>Once <code>active</code> its body is frozen</strong> &mdash; changing your mind creates a new, superseding ADR, and the supersession is recorded as an edge so a reader landing on the old record finds the new one.</p>
       <p>craft authors ADRs in one direction only. Distill reads work that already landed and condenses the decisions it embodies, so an ADR records what the code actually settled rather than what was intended before anyone built it. A decision worth noting before the work starts is a lightweight lore <code>decision</code> record, captured as you go.</p>
 
-      <h3>The council</h3>
-      <p>The four-lens panel, dispatched as four parallel calls in isolated contexts. Members do not see each other&rsquo;s responses, each rates severity against a written Critical bar for its own lens, and the synthesis is always done by the main session. Membership is defined once, so every skill that convenes the panel convenes the same one.</p>
 
       <h3>Eval cases</h3>
       <p>Prose an agent follows &mdash; a skill, an agent, a rule &mdash; is behaviour, and its tests are eval cases: a prompt, a fixture, and graders that run a real agent on the prose and score what it did. A change to such prose runs the cases that measure it as part of its build, and a change to what the agent would do gets its case written first and run against the old prose to see it fail. Each plugin keeps its cases beside its prose; <code>portage eval</code> runs them (see the <a href="portage.html">portage page</a>).</p>
