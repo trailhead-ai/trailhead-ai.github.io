@@ -16,11 +16,13 @@ RETIRED_NAMES = (
     "/craft:gauntlet", "/craft:slice", "/craft:plan", "/craft:execute",
     "/craft:drive", "/craft:refine", "/craft:polish", "/craft:tidy-followups",
     "/craft:checks", "/craft:consolidate", "/craft:receiving-code-review",
+    "/craft:review",
     "sweep-followups", "restore-followups", "tidy-followups",
     # craft and lore agents
     "planner", "architect", "assumption-prover", "executor", "drift-gate",
     "simplifier", "premise-attacker", "consistency-auditor", "divergence-prober",
     "troubleshooter", "doc-finder", "log-sifter", "librarian", "gauntlet",
+    "test-runner", "test-value-reviewer",
     # the unattended drive loop
     "ranger",
     # portage agents, skills and verbs

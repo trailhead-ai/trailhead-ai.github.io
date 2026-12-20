@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trailhead docs - craft</title>
-  <meta name="description" content="craft is Trailhead's process plugin: settle a spec, review it, map each stage into tasks, build each task to a pull request, review, and distill what was decided." />
+  <meta name="description" content="craft is Trailhead's process plugin: settle a spec, review it, map each stage into tasks, build each task to a reviewed pull request, and distill what was decided." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -45,20 +45,20 @@
     <main class="docs-main">
       <p class="eyebrow">Plugin</p>
       <h1>craft &mdash; process</h1>
-      <p class="lede">craft is the engineering process your agent follows: settle what to build in a spec, review the spec before anything is built from it, map its current stage into tasks, build each task in its own session to a pull request with CI green, review the whole change, and condense what was decided into decision records. A small roster of subagents does the reading and reviewing in fresh contexts.</p>
+      <p class="lede">craft is the engineering process your agent follows: settle what to build in a spec, review the spec before anything is built from it, map its current stage into tasks, build each task in its own session to a pull request with CI green and a whole-change review, merge it, and condense what was decided into decision records. A small roster of subagents does the reading and reviewing in fresh contexts.</p>
 
       <p>An agent given a task and no process will produce something. It will look plausible, it will compile, and it will be reviewed by nobody &mdash; least of all by the model that just wrote it, which has every token of its own reasoning in context and no distance from it. The failure mode is not bad code. It is code that quietly answers a slightly different question than the one you asked, built on an assumption nobody checked, with the reasoning that justified it buried in a conversation that is about to be compacted away.</p>
 
       <p>craft is the counter-structure. It is a set of skills your agent invokes by name and a roster of subagents those skills dispatch, with the discipline written down where the agent will read it: agree on what to build before building it, size the work to the feature&rsquo;s stage, write the test before the implementation when the test is worth writing, and let someone who was not there review the result.</p>
 
       <div class="note">
-        <p><strong>craft has no command-line tool.</strong> Unlike <code>lore</code>, <code>camp</code>, and <code>portage</code>, there is nothing to run from a shell. craft is skills and subagents only &mdash; it exists inside your harness and nowhere else. The scripts that ship with it are helpers the skills run themselves: gates that check a spec or a record before it is written, the mutation check that proves a test guards what it claims to, the test-value scripts, and the leak gate described below.</p>
+        <p><strong>craft has no command-line tool.</strong> Unlike <code>lore</code>, <code>camp</code>, and <code>portage</code>, there is nothing to run from a shell. craft is skills and subagents only &mdash; it exists inside your harness and nowhere else. The scripts that ship with it are helpers the skills run themselves: gates that check a spec or a record before it is written, the mutation check that proves a test guards what it claims to, and the leak gate described below.</p>
       </div>
 
       <h2>The loop</h2>
 
       <p>The main path runs from an idea to landed, reviewed, recorded work:</p>
-      <pre>brainstorm &rarr; spec-review &rarr; (map-stage &rarr; build &rarr; review)* &rarr; distill</pre>
+      <pre>brainstorm &rarr; spec-review &rarr; (map-stage &rarr; build &rarr; merge)* &rarr; distill</pre>
       <p>The bracketed loop runs once per stage of the feature (see <a href="#stage-and-tier">stage and tier</a> below). Each step hands a concrete artifact to the next, and each step is a separate session you start: nothing in the loop runs on its own.</p>
 
       <h3>brainstorm &mdash; an idea to a draft spec</h3>
@@ -74,8 +74,8 @@
       <p><code>/craft:build</code> builds one task in a plain session, from its goal and <strong>Done when</strong> to a pull request with CI green, not merged. The session writes the code itself. How much it tests follows the task&rsquo;s tier and its feature&rsquo;s stage; a change to prose an agent follows (a skill, an agent, a rule) is tested by running its eval cases. Once the work passes, one fresh-context <code>code-reviewer</code> reads the task and the diff; a Sensitive task also gets a <code>security-auditor</code> pass, and its pull request carries the audit&rsquo;s findings and a break-the-code proof for each test that guards the costly outcome. The session then pushes, opens the pull request, waits for CI, and fixes what it finds. A parent task with child tasks is built the same way, child by child, on one branch.</p>
       <p>The session asks you only for a credential or access it lacks, anything touching production or customers, a costly call it cannot test or undo, or a Done when that cannot be met as written. Everything else it decides and notes in the pull request.</p>
 
-      <h3>review &mdash; the whole change</h3>
-      <p><code>/craft:review</code> dispatches <code>code-reviewer</code> against the full <code>base..HEAD</code> diff and its intent document, in a fresh context with no memory of how the change was built. It returns findings categorized Critical / Important / Minor &mdash; not fixes, and not style opinions. Beside it, <code>test-value-reviewer</code> judges only the tests the change added or altered, against the kinds of test that look like coverage and are not. For a security-sensitive diff, <code>security-auditor</code> runs in parallel.</p>
+      <h3>merge &mdash; the task closed and handed on</h3>
+      <p><code>/portage:merge</code>, from the sibling portage plugin, merges the pull request on your word and then closes the task it built: the build added the pull request&rsquo;s link to the task, so the merge finds the task by it, marks it <code>done</code>, and names the next step &mdash; the next task of the stage, or <code>/craft:distill</code> once every task of the stage is done.</p>
 
       <h3>distill &mdash; finished work to ADRs</h3>
       <p><code>/craft:distill</code> is the backward pass and the last step. It reads completed spec and task work, clusters related specs into logical design changes rather than drafting one record per spec, and drafts one <strong>ADR</strong> per design change &mdash; only for decisions a future implementer would get wrong without knowing. Nothing is written until you have dispositioned every draft. On approval it creates the ADRs, re-synthesizes the area profiles the work touched, and flips the member specs <code>complete</code>. It is the only path that marks a spec complete.</p>
@@ -111,7 +111,6 @@
             <tr><td><code>/craft:spec-review</code></td><td>Review a draft spec adversarially, settle every finding, and move it to <code>ready</code></td></tr>
             <tr><td><code>/craft:map-stage</code></td><td>Map a ready spec&rsquo;s current stage into self-contained, session-sized tasks with the dependencies between them</td></tr>
             <tr><td><code>/craft:build</code></td><td>Build one task in this session, from its Done when to a pull request with CI green</td></tr>
-            <tr><td><code>/craft:review</code></td><td>Dispatch a whole-change review against the intent document in a fresh context</td></tr>
             <tr><td><code>/craft:distill</code></td><td>Condense finished work into ADRs, re-synthesize area profiles, and mark the specs complete</td></tr>
             <tr><td><code>/craft:consult</code></td><td>Convene the four-lens council on a question or decision and synthesize the perspectives</td></tr>
           </tbody>
@@ -134,7 +133,6 @@
           <thead><tr><th>Agent</th><th>Role</th></tr></thead>
           <tbody>
             <tr><td><code>code-reviewer</code></td><td>Whole-change reviewer against the task or spec the change built, in a context with no memory of the build. Findings, not fixes</td></tr>
-            <tr><td><code>test-value-reviewer</code></td><td>Judges only the tests a change added or altered: redundant, a receipt for an edit, incidental, or inert</td></tr>
             <tr><td><code>security-auditor</code></td><td>Audits an existing diff, PR, or module against OWASP and authz correctness, ranked by severity</td></tr>
             <tr><td><code>spec-reader</code></td><td>Reads a draft spec cold and reports what would make a builder guess, build the wrong thing, or fail to tell when it is done</td></tr>
           </tbody>
@@ -154,16 +152,6 @@
         </table>
       </div>
       <p><code>breaker</code> and <code>attacker</code> also read a Sensitive spec beside <code>spec-reader</code> during spec review.</p>
-
-      <h3>Helpers</h3>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Agent</th><th>Role</th></tr></thead>
-          <tbody>
-            <tr><td><code>test-runner</code></td><td>Runs the suite it is given and returns pass/fail without dumping the output into the main context. A cheap model at low effort</td></tr>
-          </tbody>
-        </table>
-      </div>
 
       <h2>Vocabulary</h2>
 
