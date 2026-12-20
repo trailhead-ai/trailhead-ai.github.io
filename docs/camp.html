@@ -151,10 +151,6 @@ cmd = ["code-review-graph", "build", "--repo", "{worktree}"]
 
       <p><strong>Provision and activate.</strong> <code>camp setup</code> re-runs outstanding work for a workspace &mdash; pending or failed members and any task not yet recorded <code>ok</code>. <code>camp activate &lt;member&gt;</code> runs that member&rsquo;s <code>activate</code>-phase tasks and surfaces its workspace doc (<code>CLAUDE.md</code> by default) as context for the current session. <code>camp new --activate</code> starts every member&rsquo;s activate-phase work in the background once the workspace reaches boot-readiness; add <code>--no-wait</code> to skip that wait.</p>
 
-      <p><strong>Work across members.</strong> <code>camp foreach &lt;cmd&gt;</code> runs a command in each member worktree with no shell interpretation, skipping members whose worktree is absent. <code>--fail-fast</code> stops at the first failure; <code>--json</code> gives a per-member result map.</p>
-
-      <p><strong>Keep it current.</strong> <code>camp sync</code> fetches and fast-forwards each member&rsquo;s canonical checkout to <code>origin/main</code> and is safe by default &mdash; a dirty or off-main repo is skipped, not reset, unless you pass <code>--force</code>. <code>camp rebase [--onto &lt;branch&gt;]</code> rebases each member&rsquo;s workspace branch onto <code>origin/main</code>, or the branch you name, and names every member whose rebase failed.</p>
-
       <p><strong>Tear it down.</strong> <code>camp remove</code> (alias <code>rm</code>) removes the workspace and its worktrees. It refuses on a dirty tree, and refuses while a harness conversation rooted in the workspace could still be resumed, unless you pass <code>--force</code>. It leaves the workspace&rsquo;s tmux session alone, so run <code>camp stop</code> first. Run from inside the workspace, it prints the first member&rsquo;s repo root on success &mdash; the place your shell should land, since the directory it was standing in is gone. On any failure, including partial removal, stdout is empty and the exit is nonzero.</p>
 
       <h3>camp never moves your shell &mdash; the wrapper does</h3>
@@ -209,9 +205,6 @@ camp_bin = "/home/you/.local/state/trailhead/bin/camp"</pre>
             <tr><td><code>camp activate &lt;member&gt; [--name &lt;slug&gt;]</code></td><td>Run a member&rsquo;s activate-phase tasks and surface its workspace doc.</td></tr>
             <tr><td><code>camp setup [--background] [--json]</code></td><td>Provision or retry members and outstanding tasks.</td></tr>
             <tr><td><code>camp remove [--force] [--name &lt;slug&gt;]</code></td><td>Tear a workspace down. Alias <code>rm</code>.</td></tr>
-            <tr><td><code>camp sync [--force] [--json]</code></td><td>Fast-forward each member&rsquo;s canonical checkout to <code>origin/main</code>.</td></tr>
-            <tr><td><code>camp rebase [--onto &lt;branch&gt;] [--name &lt;slug&gt;]</code></td><td>Rebase the workspace branches.</td></tr>
-            <tr><td><code>camp foreach [--fail-fast] [--json] &lt;cmd&gt;</code></td><td>Run a command in each member worktree.</td></tr>
             <tr><td><code>camp pick</code></td><td>In cmux, fuzzy-pick a session on any declared host and open it, or create one. Needs <code>fzf</code>.</td></tr>
             <tr><td><code>camp doctor [--json]</code></td><td>Read-only health check: toolchain resolution plus manifest, git-worktree, and registry consistency.</td></tr>
             <tr><td><code>camp --version</code> / <code>camp --which</code></td><td>Version and resolved group / the resolved binary path.</td></tr>
@@ -244,7 +237,7 @@ api  web
 <span class="p">$ camp status</span>
 
 <span class="c"># 5. Work normally — start claude in any pane; these are ordinary git checkouts.</span>
-<span class="p">$ camp foreach git status --short</span>
+<span class="p">$ git -C api status --short</span>
 
 <span class="c"># 6. Stepping away? Detach from tmux, and come back to it later.</span>
 <span class="p">$ camp attach login-rework</span>
@@ -261,7 +254,6 @@ api  web
       <div class="note">
         <p><strong>Sessions need tmux.</strong> Without it, <code>camp new</code> still creates the workspace and prints its path, with a warning that it could not reach a session, and <code>camp attach</code> refuses. <code>camp new --no-session</code> is the way to work without tmux on purpose.</p>
         <p><strong>Dev-environment orchestration is not camp&rsquo;s job.</strong> camp never starts, builds, or health-checks a dev environment. Provisioning a workspace is what you write into tasks, nothing more.</p>
-        <p><strong><code>camp rebase</code> leaves conflicts for you.</strong> A member whose rebase conflicts is named and left mid-rebase in its worktree; camp carries on with the rest and exits nonzero.</p>
         <p><strong>Registry-drift detection is a placeholder.</strong> Nothing writes the instance registry, so <code>camp doctor</code>&rsquo;s registry consistency check always reports no drift. The manifest and git-worktree halves of that check are real.</p>
         <p><strong>Host names are trusted, not checked.</strong> Every machine must declare its own, different <code>self_name</code>. Two machines sharing a name are indistinguishable to camp, and nothing catches it for you.</p>
         <p><strong>Claude Code is the only harness implemented.</strong> Harness profiles do support <code>AGENTS.md</code>-style doc files and a <code>stdout</code> injection floor that works with any tool, but the session hooks, conversation recording, and the trust pre-seed are Claude Code integrations.</p>
