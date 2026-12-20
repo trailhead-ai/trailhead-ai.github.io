@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trailhead docs - outpost</title>
-  <meta name="description" content="outpost: a local cockpit that watches your lore vaults, flags the ones that need you, serves vault records and published sites as a browsable reader, and ships the publish-site skill. Not yet publicly released." />
+  <meta name="description" content="outpost: a local viewer that watches your lore vaults, flags the ones that need you, serves vault records and published sites as a browsable reader, and ships the publish-site skill. Not yet publicly released." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -38,17 +38,17 @@
         <li><a href="camp.html">camp &mdash; workspaces</a></li>
         <li><a href="craft.html">craft &mdash; process</a></li>
         <li><a href="portage.html">portage &mdash; shipping</a></li>
-        <li><a href="outpost.html" class="current">outpost &mdash; cockpit</a></li>
+        <li><a href="outpost.html" class="current">outpost &mdash; viewer</a></li>
       </ul>
     </aside>
 
     <main class="docs-main">
       <p class="eyebrow">Plugins</p>
-      <h1>outpost &mdash; cockpit</h1>
+      <h1>outpost &mdash; viewer</h1>
       <p class="lede">A local daemon and web UI that watches your lore vaults, flags the ones that need you, and serves every vault record and published site as a browsable reader &mdash; plus a skill that lets the agent hand you pages to look at instead of walls of text.</p>
 
       <div class="note">
-        <p><strong>The outpost daemon has not been publicly released. Read the cockpit sections of this page as a description of what is coming, not as something you can run.</strong></p>
+        <p><strong>The outpost daemon has not been publicly released. Read the viewer sections of this page as a description of what is coming, not as something you can run.</strong></p>
         <p><strong>trailhead ships the agent side; the daemon lives elsewhere.</strong> <code>trailhead install</code> installs the outpost plugin (the publish-site skill and an always-loaded rule) and the <code>trailhead outpost</code> lifecycle verbs. The web application those verbs manage is a separate checkout that is not part of the trailhead repository; its repository is not public, so only accounts that have been given access can clone and build it.</p>
         <p><strong>The lifecycle verbs need that checkout.</strong> <code>trailhead outpost</code> reads <code>~/.config/outpost/config.toml</code> and requires a <code>checkout</code> key holding the absolute path of a built outpost checkout. Without one, <code>trailhead outpost start</code> has nothing to start and fails cleanly saying so.</p>
         <p><strong>Publishing works without it.</strong> <code>/publish-site</code> into a vault validates, writes, and syncs with no daemon at all &mdash; but the link it prints is served by outpost, so you need the daemon to view what you published. Anything published into a camp workspace is only viewable through outpost.</p>
@@ -59,7 +59,7 @@
       <p>outpost is the one place you look. It runs on your machine, reads the same camp group files <code>camp</code> reads to find the lore vaults your groups use, and keeps a live view of them in a browser tab. When a vault stops syncing it says so, and it is also where every link the agent prints for a record or a page actually opens.</p>
       <p>outpost is a lens, not a control panel. It displays state and leaves changes to the tools that own them: you remove or rebase a workspace with <code>camp</code>, and you edit records with <code>lore</code>.</p>
 
-      <h2>What the cockpit shows</h2>
+      <h2>What the viewer shows</h2>
       <div class="table-scroll">
         <table>
           <thead>
@@ -68,7 +68,7 @@
           <tbody>
             <tr><td>Home</td><td>Full-text search across every configured vault &mdash; the front door, and where any unknown address lands</td></tr>
             <tr><td>Vault</td><td>Records browsed by kind and by vault &mdash; specs, ADRs, tasks &mdash; with the lineage between them drawn as a tree</td></tr>
-            <tr><td>Efforts</td><td>Every design record grouped under the decision record it belongs to, so you can see which pieces of work hang together</td></tr>
+            <tr><td>Docket</td><td>Your docket &mdash; the ordered list of specs, tasks and notes you mean to work on, across every vault &mdash; with each entry&rsquo;s status, its note, and what it waits on</td></tr>
             <tr><td>Sites</td><td>Every static site published into a vault, each a link to the page itself</td></tr>
             <tr><td>Record pages</td><td>One page per record, at a stable address: <code>/records/&lt;vault&gt;/&lt;kind&gt;/&lt;slug&gt;</code></td></tr>
           </tbody>
@@ -82,12 +82,12 @@
       <p>Each vault carries a sync state &mdash; up to date, holding changes, needs a person, or can&rsquo;t sync &mdash; with a one-line reason and, where there is one, the command that fixes it. You can start a sync from the interface. When a vault stays stuck past a threshold (30 minutes by default), outpost raises a browser notification, so a vault that quietly stopped syncing does not stay invisible.</p>
 
       <h2>Pages to look at, not text to scroll</h2>
-      <p>outpost serves static sites on a second loopback listener (port <code>7314</code> by default), separate from the cockpit. A site is any directory with an <code>index.html</code> at its root; extra pages, CSS, and images are expected. Sites come from two places, and the choice between them is about how long the page should live:</p>
+      <p>outpost serves static sites on a second loopback listener (port <code>7314</code> by default), separate from the viewer. A site is any directory with an <code>index.html</code> at its root; extra pages, CSS, and images are expected. Sites come from two places, and the choice between them is about how long the page should live:</p>
       <ul>
         <li><strong>A lore vault&rsquo;s <code>sites/</code> tree</strong> &mdash; shared with the team. Publishing is a vault commit plus a sync; there is no build step and no hosting service. Every teammate running their own outpost opens it at <code>http://127.0.0.1:7314/&lt;vault&gt;/&lt;slug&gt;/</code>.</li>
         <li><strong>A camp workspace&rsquo;s <code>sites/</code> tree</strong> &mdash; scoped to one piece of work. It syncs nowhere, is never shared with teammates, and disappears when the workspace is torn down. That lifetime is the point: a PR walkthrough or a one-off analysis should not outlive the work it was for.</li>
       </ul>
-      <p>Serving is deliberately simple: directory index pages, a redirect to the trailing-slash form, content type by file extension, and a 404 for everything else. Symlinks, non-regular files, and path traversal are refused. Every page is served with a content policy that blocks requests to any origin other than the page&rsquo;s own, and the cockpit refuses a change sent from any page that is not its own, so a published page cannot act as you in the cockpit. If the sites port is already taken, the cockpit keeps running without sites.</p>
+      <p>Serving is deliberately simple: directory index pages, a redirect to the trailing-slash form, content type by file extension, and a 404 for everything else. Symlinks, non-regular files, and path traversal are refused. Every page is served with a content policy that blocks requests to any origin other than the page&rsquo;s own, and the viewer refuses a change sent from any page that is not its own, so a published page cannot act as you in the viewer. If the sites port is already taken, the viewer keeps running without sites.</p>
 
       <h2>The plugin</h2>
       <p>The outpost plugin is what the agent sees. It has no command-line tool of its own and no subagents; the daemon verbs live in the <code>trailhead</code> CLI.</p>
@@ -109,7 +109,7 @@
       <p>Republishing an existing slug requires <code>--overwrite</code>; without it you get a file-level <code>add:</code> / <code>change:</code> / <code>remove:</code> preview and no write. For a vault, the script runs the vault sync itself and prints the link only when that sync succeeded, so a publish that never reached your teammates is never reported as live. A workspace link is printed with a line saying who can open it and that it dies with the workspace, so it can never be mistaken for a shared one. Removing a site is deleting its directory, followed by a sync for a vault.</p>
 
       <h2>Daemon management</h2>
-      <p>The trailhead CLI owns the daemon&rsquo;s lifecycle. The daemon binds <code>127.0.0.1</code> only, and the cockpit is at <code>http://127.0.0.1:7313/</code>.</p>
+      <p>The trailhead CLI owns the daemon&rsquo;s lifecycle. The daemon binds <code>127.0.0.1</code> only, and the viewer is at <code>http://127.0.0.1:7313/</code>.</p>
 
       <div class="table-scroll">
         <table>
@@ -148,10 +148,10 @@
       <p>A recorded process ID is never trusted on its own: operating systems reuse them, so every verb confirms the process actually answers the health probe before signalling it. A dead daemon shows in the browser as a plain connection failure; run <code>trailhead outpost status</code>, then <code>start</code>, then reload.</p>
 
       <h2>The security model</h2>
-      <p>The agent and you read the same cockpit, and the agent must not be able to act as you inside it.</p>
+      <p>The agent and you read the same viewer, and the agent must not be able to act as you inside it.</p>
       <ul>
         <li><strong>Loopback only.</strong> Both listeners bind <code>127.0.0.1</code>. outpost is a single-operator tool on a single machine; teammates each run their own.</li>
-        <li><strong>No login, and no web page can drive it.</strong> The cockpit opens at its plain URL with no login, which is why a printed record link just works. It answers only requests addressed to this machine&rsquo;s loopback names, which blocks DNS rebinding, and it refuses any change sent from another site&rsquo;s page &mdash; including a page published on the sites listener next door. Nothing it serves changes a record or your settings; the one change it makes is a vault sync.</li>
+        <li><strong>No login, and no web page can drive it.</strong> The viewer opens at its plain URL with no login, which is why a printed record link just works. It answers only requests addressed to this machine&rsquo;s loopback names, which blocks DNS rebinding, and it refuses any change sent from another site&rsquo;s page &mdash; including a page published on the sites listener next door. Nothing it serves changes a record or your settings; the one change it makes is a vault sync.</li>
       </ul>
 
       <h2>Honest limits</h2>
