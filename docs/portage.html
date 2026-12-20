@@ -55,7 +55,7 @@
 
       <h2>Merging</h2>
 
-      <p><code>/portage:merge</code> merges the open pull requests of the current camp workspace in the group&rsquo;s merge order, after checking each one is mergeable. With no arguments it reads the workspace manifest to find each member&rsquo;s branch and open pull request; you can also pass <code>repo_path:pr_number:member_name</code> pairs. The skill runs <code>portage merge</code>, which does the work and enforces the checks below in code rather than prose, so they hold even if an agent misreads its instructions.</p>
+      <p><code>/portage:merge</code> merges the open pull requests of the current camp workspace in the group&rsquo;s merge order, after checking each one is mergeable, then marks <code>done</code> the task each merged pull request built and names the next step. With no arguments it reads the workspace manifest to find each member&rsquo;s branch and open pull request; you can also pass <code>repo_path:pr_number:member_name</code> pairs. The skill runs <code>portage merge</code>, which does the work and enforces the checks below in code rather than prose, so they hold even if an agent misreads its instructions.</p>
 
       <h3>Configuration</h3>
       <p>portage reads the <code>[release]</code> block of the camp group&rsquo;s TOML:</p>
