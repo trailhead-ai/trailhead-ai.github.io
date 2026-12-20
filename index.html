@@ -84,7 +84,7 @@
           <article class="tool">
             <div class="tool-head"><h3>portage</h3> <span class="tool-gap">Shipping</span></div>
             <p>Shipping a change across several repos opens a window where one repo is ahead of the others. portage closes it - it treats the pull requests for a change as one release and merges them in the dependency order you declared, so the group moves together instead of drifting out of sync.</p>
-            <p>The unit of release becomes the group, not a lone pull request. Merging is opt-in and fail-closed: unless the group config grants standing authorization or you tell it to merge, portage stops with the pull requests ready and waits for you.</p>
+            <p>The unit of release becomes the group, not a lone pull request. Merging waits for you: unless you tell it to merge, portage stops with the pull requests ready.</p>
             <p class="repo-link"><a href="docs/portage.html">portage documentation &rarr;</a></p>
           </article>
 

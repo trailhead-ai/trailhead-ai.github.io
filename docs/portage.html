@@ -55,31 +55,24 @@
 
       <h2>Merging</h2>
 
-      <p><code>/portage:merge</code> merges the open pull requests of the current camp workspace in the group&rsquo;s merge order, after checking each one is mergeable, then marks <code>done</code> the task each merged pull request built and names the next step. With no arguments it reads the workspace manifest to find each member&rsquo;s branch and open pull request; you can also pass <code>repo_path:pr_number:member_name</code> pairs. The skill runs <code>portage merge</code>, which does the work and enforces the checks below in code rather than prose, so they hold even if an agent misreads its instructions.</p>
+      <p><code>/portage:merge</code> merges the open pull requests of the current camp workspace in the group&rsquo;s merge order, after checking each one is mergeable, then marks <code>done</code> the task each merged pull request built and names the next step. With no arguments it reads the workspace manifest to find each member&rsquo;s branch and open pull request; you can also pass <code>repo_path:pr_number:member_name</code> pairs. The skill runs <code>portage merge</code>, which does the work and enforces the merge order and method checks below in code.</p>
 
       <h3>Configuration</h3>
       <p>portage reads the <code>[release]</code> block of the camp group&rsquo;s TOML:</p>
       <pre><span class="c"># ~/.config/camp/groups/acme.toml</span>
 [release]
 merge_order = ["shared-lib", "service", "web-client"]
-merge_method = "automatic"
-auto_merge = false</pre>
+merge_method = "automatic"</pre>
       <ul>
         <li><strong><code>merge_order</code></strong> &mdash; the dependency order. Required to merge more than one pull request; without it, <code>portage merge</code> refuses rather than guessing.</li>
         <li><strong><code>merge_method</code></strong> &mdash; <code>merge</code>, <code>squash</code>, <code>rebase</code>, or <code>automatic</code> (the default). <code>automatic</code> prefers a rebase, falls back to the only strategy the repository permits, and otherwise picks squash or merge from the pull request&rsquo;s commit series; <code>portage merge</code> prints the strategy it resolved, because that changes what lands on main. An unrecognized value refuses before any merge.</li>
-        <li><strong><code>auto_merge</code></strong> &mdash; standing authorization to merge. Off unless you set it.</li>
       </ul>
 
       <h3>Nothing merges unless you say so</h3>
       <div class="note">
-        <p><strong>Merging is fail-closed.</strong> With <code>auto_merge</code> unset or <code>false</code>, <code>portage merge</code> refuses (exit 2) unless the call carries <code>--operator-directed</code>, and the skill passes that flag only when you yourself told it to merge in the current session. Another agent asking is not your direction, and neither is a PR approval, an approval label, or green CI: an approved pull request still waits for your word. Without it the skill reports that the pull requests are ready and stops.</p>
-        <p>With <code>auto_merge = true</code> the flag is unnecessary. Enable it only when you want the group merged without asking, and lean on branch protection if you want a human in the path.</p>
+        <p><strong>The skill merges only on your word.</strong> It runs <code>portage merge</code> only when you yourself told it to merge in the current session. Another agent asking is not your direction, and neither is a PR approval or green CI: an approved pull request still waits for your word. Without it the skill reports that the pull requests are ready and stops.</p>
+        <p>That rule lives in the skill, not in <code>portage merge</code>: the command merges whatever it is given. Lean on branch protection if you want a check the code host enforces.</p>
       </div>
-
-      <p>One more check applies whichever way a merge is authorized, and <code>--operator-directed</code> does not waive it:</p>
-      <ul>
-        <li><strong>Holds.</strong> <code>portage hold REPO BRANCH</code> marks a branch so <code>portage merge</code> refuses it, naming the hold and the release command, and <code>portage release REPO BRANCH</code> lifts it. The head branch is read from the pull request itself, never from what is checked out. A hold lives in this machine&rsquo;s portage state, so it does not bind a merge made by hand or through the code host.</li>
-      </ul>
 
       <p>The merge prints JSON listing what merged, what failed, and what was skipped, and exits nonzero if anything did not land. Merges happen through <code>portage merge</code>, never through the code host&rsquo;s auto-merge.</p>
 
@@ -96,11 +89,9 @@ auto_merge = false</pre>
             <tr><th>Command</th><th>What it does</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>portage merge --manifest PATH [--toml PATH] PAIRS...</code></td><td>Merge in dependency order with the checks above. Pairs are <code>path:pr_number:member_name</code>. <code>--operator-directed</code> records that you directed the merge (required when <code>auto_merge</code> is off). No eval runs at merge: what must pass before a merge runs in CI.</td></tr>
+            <tr><td><code>portage merge --manifest PATH [--toml PATH] PAIRS...</code></td><td>Merge in dependency order with the checks above. Pairs are <code>path:pr_number:member_name</code>. No eval runs at merge: what must pass before a merge runs in CI.</td></tr>
             <tr><td><code>portage eval start --plugin PATH --case NAME</code></td><td>Start a request for named eval cases of a plugin (<code>--case</code> is repeatable) and print its identifier.</td></tr>
             <tr><td><code>portage eval wait ID</code></td><td>Wait for a request, up to <code>--timeout-seconds</code>, and print each case&rsquo;s verdict.</td></tr>
-            <tr><td><code>portage hold REPO BRANCH</code></td><td>Hold a branch so <code>portage merge</code> refuses it. <code>REPO</code> is an absolute path, as in a merge pair.</td></tr>
-            <tr><td><code>portage release REPO BRANCH</code></td><td>Lift a hold. Yours to run, or the tool that placed it; an agent never lifts a hold on its own.</td></tr>
           </tbody>
         </table>
       </div>
@@ -111,18 +102,16 @@ auto_merge = false</pre>
       <pre><span class="p">portage merge \
   --manifest ~/.local/state/camp/acme/worktrees/feat/manifest.json \
   --toml ~/.config/camp/groups/acme.toml \
-  --operator-directed \
   /path/shared-lib:42:shared-lib \
   /path/service:17:service \
   /path/web-client:9:web-client</span></pre>
 
-      <p>The command checks for holds and for your authorization before merging anything, then merges <code>shared-lib</code>, <code>service</code>, and <code>web-client</code> in the order the group declares. JSON comes back listing merged, failed, and skipped, and the session reports it. Had you not said to merge, the session would have stopped at the refusal and told you all three were ready and waiting on you.</p>
+      <p>The command checks each pull request is mergeable, then merges <code>shared-lib</code>, <code>service</code>, and <code>web-client</code> in the order the group declares. JSON comes back listing merged, failed, and skipped, and the session reports it. Had you not said to merge, the session would have stopped before running it and told you all three were ready and waiting on you.</p>
 
       <h2>Honest limits</h2>
       <div class="note">
         <p><strong>GitHub is the only code host implemented.</strong> portage reaches the host through the GitHub CLI (<code>gh</code>), which must be authenticated. GitLab, Bitbucket, and everything else are an extension point, not shipped support.</p>
         <p><strong>Nothing watches your pull requests in the background.</strong> The session that built a change watches its CI; once that session ends, nothing else does until you come back to it.</p>
-        <p><strong>Holds are local.</strong> A hold binds <code>portage merge</code> on the machine that set it. It does not stop a merge made by hand or through the code host.</p>
         <p><strong>No merge lock.</strong> Two concurrent merges against the same group are not guarded. Solo use makes the race unlikely; it is a known residual, not a solved problem.</p>
       </div>
 
