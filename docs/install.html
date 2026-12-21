@@ -69,7 +69,7 @@
 <span class="p">$ cd trailhead</span>
 <span class="p">$ ./bin/trailhead install</span></pre>
 
-      <p>With no flags, <code>install</code> auto-detects your harness, installs every default agent-plugin &mdash; <code>lore</code>, <code>camp</code>, <code>craft</code>, <code>portage</code>, <code>outpost</code>, <code>docket</code>, and <code>trailhead</code>, a small one that tells you at the start of a session when your install is behind its source &mdash; and builds command-line shims for the plugins that ship a CLI. It prints a summary of what it did and what you still need to do.</p>
+      <p>With no flags, <code>install</code> auto-detects your harness, installs every default agent-plugin &mdash; <code>lore</code>, <code>camp</code>, <code>craft</code>, <code>portage</code>, <code>outpost</code>, and <code>trailhead</code>, a small one that tells you at the start of a session when your install is behind its source &mdash; and builds command-line shims for the plugins that ship a CLI. It prints a summary of what it did and what you still need to do.</p>
 
       <p>Here is what happens under the covers, in order:</p>
       <ol>
@@ -97,7 +97,7 @@
       <p>What that one line sets up:</p>
       <ul>
         <li><code>TRAILHEAD_ROOT</code>, pointing at your checkout.</li>
-        <li>The shim directory on your <code>PATH</code>, so <code>lore</code>, <code>camp</code>, <code>portage</code>, and <code>docket</code> resolve.</li>
+        <li>The shim directory on your <code>PATH</code>, so <code>lore</code>, <code>camp</code>, and <code>portage</code> resolve.</li>
         <li>A <code>trailhead</code> shell function that re-resolves itself from the profile line at every shell startup. This is why moving or re-cloning the checkout only requires editing that one line &mdash; you do not need to re-run the installer.</li>
         <li>A <code>camp</code> wrapper function for <code>camp remove</code>. Removing a workspace from inside it deletes the directory your shell is standing in; camp prints the group&rsquo;s first member repo as the place to go, and the wrapper takes you there. Without it, <code>camp remove</code> still does its work and prints the path, but leaves you where you were. <code>camp new</code> needs no wrapper &mdash; it hands your terminal to a tmux session already rooted in the workspace.</li>
       </ul>
@@ -112,13 +112,12 @@ trailhead doctor (read-only report):
 
   claude_code:
     marketplace: trailhead (registered)
-    installed: camp, craft, docket, lore, outpost, portage, trailhead
+    installed: camp, craft, lore, outpost, portage, trailhead
 
   CLIs on PATH:
     lore: /Users/you/.local/state/trailhead/bin/lore
     camp: /Users/you/.local/state/trailhead/bin/camp
     portage: /Users/you/.local/state/trailhead/bin/portage
-    docket: /Users/you/.local/state/trailhead/bin/docket
     trailhead: /Users/you/.local/state/trailhead/bin/trailhead (note: a pip-installed trailhead earlier on PATH can shadow the shellenv function)
   shim dir: /Users/you/.local/state/trailhead/bin (present)
   python3: Python 3.12.3
@@ -159,7 +158,6 @@ trailhead doctor (read-only report):
             <tr><td><code>--no-camp</code></td><td>Skip installing or updating the <code>camp</code> CLI on PATH.</td></tr>
             <tr><td><code>--no-lore</code></td><td>Skip installing or updating the <code>lore</code> CLI on PATH.</td></tr>
             <tr><td><code>--no-portage</code></td><td>Skip installing or updating the <code>portage</code> CLI on PATH.</td></tr>
-            <tr><td><code>--no-docket</code></td><td>Skip installing or updating the <code>docket</code> CLI on PATH.</td></tr>
             <tr><td><code>--config PATH</code></td><td>Drive the install from a TOML config. Absolute, or relative to the repo's <code>config/</code> directory. Defaults to <code>config/default.toml</code>.</td></tr>
             <tr><td><code>--quiet</code></td><td>Suppress progress lines. The summary is still printed.</td></tr>
             <tr><td><code>--json</code></td><td>Emit a machine-readable summary.</td></tr>
@@ -198,7 +196,7 @@ name = "claude_code"
       <p>One plugin ships in the checkout but is left out of the default install: <code>cairn</code>, which holds maintenance passes you run now and then rather than every day. A default install offers neither of its skills, so no session pays context for them. To install it, name it in a config&rsquo;s plugin list:</p>
 
 <pre><span class="c"># config/with-cairn.toml</span>
-plugins = ["camp", "lore", "craft", "portage", "outpost", "trailhead", "docket", "cairn"]</pre>
+plugins = ["camp", "lore", "craft", "portage", "outpost", "trailhead", "cairn"]</pre>
 
 <pre><span class="p">$ ./bin/trailhead install --config with-cairn.toml</span></pre>
 
