@@ -83,7 +83,7 @@
         </table>
       </div>
 
-      <p>Two small plugins round out the default install: <code>docket</code>, your ordered list of the specs, tasks, and notes you mean to work on next, kept in the vault and read or changed in plain words or with the <code>docket</code> CLI; and <code>trailhead</code>, which tells you at the start of a session when your install is behind its source. One more, <a href="install.html#cairn"><code>cairn</code></a>, holds maintenance passes you run now and then, and is installed only when your config names it.</p>
+      <p>One small plugin rounds out the default install: <code>trailhead</code>, which tells you at the start of a session when your install is behind its source. One more, <a href="install.html#cairn"><code>cairn</code></a>, holds maintenance passes you run now and then, and is installed only when your config names it.</p>
 
       <p>The organizing idea underneath all of them is the <strong>group</strong>: a named set of repositories worked on together. Memory is scoped to the group, a workspace spans the group, and a release ships the group as one unit. If you only ever work in a single repository, a group of one works fine &mdash; but the design assumes real products span several.</p>
 
@@ -94,7 +94,7 @@
         <li><strong>Memory and workspaces.</strong> Add <code>camp</code> when a change starts spanning more than one repository.</li>
         <li><strong>The full loop.</strong> Add <code>craft</code> for process and <code>portage</code> for merging once you want the agent running the whole arc of a change.</li>
       </ul>
-      <p><code>craft</code> is never a dependency of the others. <code>lore</code>, <code>camp</code>, <code>portage</code>, and <code>docket</code> each ship a command-line tool; <code>craft</code> is skills and subagents only; <code>outpost</code> is a plugin of skills, a hook, and a rule, plus a local daemon you manage with <code>trailhead outpost</code>.</p>
+      <p><code>craft</code> is never a dependency of the others. <code>lore</code>, <code>camp</code>, and <code>portage</code> each ship a command-line tool; <code>craft</code> is skills and subagents only; <code>outpost</code> is a plugin of skills, a hook, and a rule, plus a local daemon you manage with <code>trailhead outpost</code>.</p>
 
       <h2>What you need</h2>
       <ul>
