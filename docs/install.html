@@ -29,6 +29,7 @@
       <ul>
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html" class="current">Install</a></li>
+        <li><a href="linear.html">Linear</a></li>
         <li><a href="quickstart.html">Quickstart</a></li>
         <li><a href="concepts.html">Concepts</a></li>
       </ul>
@@ -57,7 +58,7 @@
         <li><strong>git, with your identity set.</strong> Used for the checkout and for the memory vault, which is itself a git repository. lore commits to the vault as you, so <code>git config --global user.name</code> and <code>user.email</code> must both be set.</li>
         <li><strong>tmux.</strong> Every camp workspace runs in its own tmux session.</li>
         <li><strong>A supported shell</strong> &mdash; <code>bash</code>, <code>zsh</code>, or <code>fish</code>.</li>
-        <li><strong>An agent harness.</strong> Claude Code is the harness that ships today. Trailhead detects it by the presence of a <code>~/.claude</code> directory.</li>
+        <li><strong>An agent harness.</strong> Claude Code is detected by the presence of a <code>~/.claude</code> directory. Linear&rsquo;s cloud coding agent is set up by a script instead: see <a href="linear.html">Linear</a>.</li>
         <li><strong>The GitHub CLI</strong> (<code>gh</code>), authenticated. a build session uses it to open a pull request and watch its CI, <code>portage</code> uses it to merge, Outpost&rsquo;s setup uses it to clone its repository (which is not public: setup works only for accounts that have been given access), and it is the usual credential for syncing lore vaults with their remotes.</li>
         <li><strong>Node 22 or newer, and npm</strong>, for building and running the Outpost daemon.</li>
       </ul>
@@ -158,6 +159,8 @@ trailhead doctor (read-only report):
             <tr><td><code>--no-camp</code></td><td>Skip installing or updating the <code>camp</code> CLI on PATH.</td></tr>
             <tr><td><code>--no-lore</code></td><td>Skip installing or updating the <code>lore</code> CLI on PATH.</td></tr>
             <tr><td><code>--no-portage</code></td><td>Skip installing or updating the <code>portage</code> CLI on PATH.</td></tr>
+            <tr><td><code>--vault-repo OWNER/REPO</code></td><td>Clone a team&rsquo;s private lore vault and register it. Needs <code>--vault-key-secret</code>.</td></tr>
+            <tr><td><code>--vault-key-secret NAME</code></td><td>The environment variable that holds a read-only deploy key for that vault. See <a href="linear.html#vault-key">giving it the key</a>.</td></tr>
             <tr><td><code>--config PATH</code></td><td>Drive the install from a TOML config. Absolute, or relative to the repo's <code>config/</code> directory. Defaults to <code>config/default.toml</code>.</td></tr>
             <tr><td><code>--quiet</code></td><td>Suppress progress lines. The summary is still printed.</td></tr>
             <tr><td><code>--json</code></td><td>Emit a machine-readable summary.</td></tr>

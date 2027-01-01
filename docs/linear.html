@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trailhead in Linear&rsquo;s cloud coding agent</title>
+  <meta name="description" content="Set trailhead up in the sandbox of Linear's cloud coding agent: the prepare script to paste, the team vault and its key, and what the agent gets." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="../index.html"><span class="blaze-mark"></span> trailhead</a>
+      <nav>
+        <a href="index.html" class="current">Docs</a>
+        <a href="../index.html#tools">Tools</a>
+        <a href="https://github.com/trailhead-ai/trailhead">GitHub</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="docs-shell">
+    <aside class="docs-nav">
+      <h4>Getting started</h4>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="linear.html" class="current">Linear</a></li>
+        <li><a href="quickstart.html">Quickstart</a></li>
+        <li><a href="concepts.html">Concepts</a></li>
+      </ul>
+      <h4>Plugins</h4>
+      <ul>
+        <li><a href="lore.html">lore &mdash; memory</a></li>
+        <li><a href="camp.html">camp &mdash; workspaces</a></li>
+        <li><a href="craft.html">craft &mdash; process</a></li>
+        <li><a href="portage.html">portage &mdash; shipping</a></li>
+        <li><a href="outpost.html">outpost &mdash; viewer</a></li>
+      </ul>
+    </aside>
+
+    <main class="docs-main">
+      <p class="eyebrow">Getting started</p>
+      <h1>Trailhead in Linear&rsquo;s cloud coding agent</h1>
+      <p class="lede">Linear prepares a sandbox with a script before its coding agent starts. Paste one script and the agent gets trailhead&rsquo;s skills, its command-line tools, and your team&rsquo;s lore vault.</p>
+
+      <h2>Add the prepare script</h2>
+      <p>In Linear, open <strong>Workspace settings &rarr; Linear Code &rarr; Environments</strong>, pick or create the repository&rsquo;s environment, and paste this into its <strong>Prepare script</strong>:</p>
+
+<pre>#!/usr/bin/env bash
+set -euo pipefail
+
+rm -rf "$HOME/trailhead-src"
+git clone -q --depth 1 \
+  https://github.com/trailhead-ai/trailhead.git "$HOME/trailhead-src"
+"$HOME/trailhead-src/bin/trailhead" install --harness linear \
+  --vault-repo YOUR-ORG/YOUR-VAULT --vault-key-secret VAULT_DEPLOY_KEY</pre>
+
+      <p>No team vault? Leave out the last line and the <code>\</code> before it. The install says that it skipped the vault, and <code>lore</code> keeps records in an empty vault that lasts as long as the sandbox.</p>
+
+      <h2 id="vault-key">Give it the vault&rsquo;s key</h2>
+      <ol>
+        <li>Make a key pair with no passphrase: <code>ssh-keygen -t ed25519 -N '' -f vault-key</code>.</li>
+        <li>Add <code>vault-key.pub</code> to the vault&rsquo;s repository on GitHub as a deploy key, <strong>without</strong> write access.</li>
+        <li>In the same Linear environment, add a variable named <code>VAULT_DEPLOY_KEY</code>, paste the whole of <code>vault-key</code> as its value, and check <strong>Secret</strong>.</li>
+        <li>Save, then choose <strong>Refresh environment</strong>.</li>
+        <li>Delete both files.</li>
+      </ol>
+
+      <div class="note">
+        <strong>Check Secret.</strong> Linear gives a secret to the prepare script only. A variable that is not a secret is visible to the agent, and trailhead cannot change that. Linear also says an environment&rsquo;s secrets are visible to anyone who can run a session in it, so use a key that can read this one repository and nothing else.
+      </div>
+
+      <p>It does not matter if Linear drops the key&rsquo;s line breaks: the install rebuilds them. When part of the key is missing, the install fails and says so, without printing the key.</p>
+      <p>The key is on disk only while it is checked and while the vault is cloned. If the prepare script is killed outright in those seconds, the key file can stay behind, so refresh the environment before anyone starts a session.</p>
+
+      <h2 id="rules">Tell the agent to read the rules</h2>
+      <p>The install writes trailhead&rsquo;s rules to <code>~/.claude/rules</code>, but Linear&rsquo;s agent does not load that folder by itself. Paste this into the environment&rsquo;s <strong>Custom guidance</strong>:</p>
+
+<pre>Before you start any task, read every file in ~/.claude/rules
+whose name starts with trailhead- and follow the rules in them
+for the whole session.</pre>
+
+      <h2>What the agent gets</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>What</th><th>Where</th></tr></thead>
+          <tbody>
+            <tr><td>Skills</td><td><code>~/.agents/skills/</code> and <code>~/.claude/skills/</code>, one folder each</td></tr>
+            <tr><td>Rules</td><td><code>~/.claude/rules/trailhead-*.md</code>, read only when <a href="#rules">custom guidance</a> says so</td></tr>
+            <tr><td><code>lore</code>, <code>portage</code>, <code>camp</code> and <code>trailhead</code></td><td><code>~/.local/share/mise/shims</code>, which is on the agent&rsquo;s PATH, and <code>~/.local/bin</code> for other shells</td></tr>
+            <tr><td>The team&rsquo;s vault</td><td><code>~/.local/state/lore/vaults/&lt;name&gt;</code>, without its <code>sites/</code> folder</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <strong>If a command goes missing.</strong> <code>mise reshim --force</code> deletes trailhead&rsquo;s links from mise&rsquo;s folder. Leave it out of the prepare script, or run it before the install line. A plain <code>mise reshim</code> keeps them.
+      </div>
+
+      <h3>Where records go</h3>
+      <p>The vault&rsquo;s name is its repository&rsquo;s name without <code>-vault</code> at the end. In a fresh sandbox it becomes lore&rsquo;s default vault, so <code>lore record create</code> saves there. If lore already had a default vault, that one stays the default, and <code>lore record create --vault &lt;name&gt;</code> saves to the team&rsquo;s.</p>
+      <p>New records stay in the sandbox: the key cannot push, and it is gone by the time the agent starts.</p>
+
+      <h3>Who signs them</h3>
+      <p>lore signs records with the global git identity. When the sandbox has none, the install sets one named <code>Linear agent</code>. To sign as someone else, set <code>user.name</code> and <code>user.email</code> with <code>git config --global</code> before the install line.</p>
+
+      <h2>Keeping it up to date</h2>
+      <p>Linear starts sessions from a snapshot of the prepared sandbox, so the vault and trailhead are as old as that snapshot. Choose <strong>Refresh environment</strong> to get newer ones.</p>
+      <p>If the prepare log then says the vault &ldquo;is already registered; left as it is&rdquo;, the sandbox was reused and the vault was not updated. To fetch it again, put <code>rm -rf ~/.local/state/lore</code> at the top of the script. This also deletes any records saved only in that sandbox.</p>
+
+      <div class="pager">
+        <a class="prev" href="install.html"><span class="dir">Previous</span> &larr; Install</a>
+        <a class="next" href="quickstart.html"><span class="dir">Next</span> Quickstart &rarr;</a>
+      </div>
+    </main>
+  </div>
+
+  <footer class="docs-foot">
+    <div class="wrap footer-row">
+      <span class="fine">Apache-2.0 &middot; built by <a href="https://tomduffield.com">Tom Duffield</a></span>
+      <span class="links">
+        <a href="../index.html">Home</a>
+        <a href="https://github.com/trailhead-ai/trailhead">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+</body>
+</html>
