@@ -78,20 +78,29 @@ git clone -q --depth 1 \
       <p>It does not matter if Linear drops the key&rsquo;s line breaks: the install rebuilds them. When part of the key is missing, the install fails and says so, without printing the key.</p>
       <p>The key is on disk only while it is checked and while the vault is cloned. If the prepare script is killed outright in those seconds, the key file can stay behind, so refresh the environment before anyone starts a session.</p>
 
+      <h2 id="rules">Tell the agent to read the rules</h2>
+      <p>The install writes trailhead&rsquo;s rules to <code>~/.claude/rules</code>, but Linear&rsquo;s agent does not load that folder by itself. Paste this into the environment&rsquo;s <strong>Custom guidance</strong>:</p>
+
+<pre>Before you start any task, read every file in ~/.claude/rules
+whose name starts with trailhead- and follow the rules in them
+for the whole session.</pre>
+
       <h2>What the agent gets</h2>
       <div class="table-scroll">
         <table>
           <thead><tr><th>What</th><th>Where</th></tr></thead>
           <tbody>
             <tr><td>Skills</td><td><code>~/.agents/skills/</code> and <code>~/.claude/skills/</code>, one folder each</td></tr>
-            <tr><td>Rules</td><td><code>~/.claude/rules/trailhead-*.md</code></td></tr>
-            <tr><td><code>lore</code>, <code>portage</code>, <code>camp</code> and <code>trailhead</code></td><td><code>~/.local/bin</code>, and on PATH through <code>.bashrc</code> and <code>.profile</code></td></tr>
+            <tr><td>Rules</td><td><code>~/.claude/rules/trailhead-*.md</code>, read only when <a href="#rules">custom guidance</a> says so</td></tr>
+            <tr><td><code>lore</code>, <code>portage</code>, <code>camp</code> and <code>trailhead</code></td><td><code>~/.local/share/mise/shims</code>, which is on the agent&rsquo;s PATH, and <code>~/.local/bin</code> for other shells</td></tr>
             <tr><td>The team&rsquo;s vault</td><td><code>~/.local/state/lore/vaults/&lt;name&gt;</code>, without its <code>sites/</code> folder</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p>Linear documents the two skills folders. It does not say whether its agent reads <code>~/.claude/rules</code>; to be sure the agent follows a rule, paste it into the environment&rsquo;s <strong>Custom guidance</strong>.</p>
+      <div class="note">
+        <strong>If a command goes missing.</strong> <code>mise reshim --force</code> deletes trailhead&rsquo;s links from mise&rsquo;s folder. Leave it out of the prepare script, or run it before the install line. A plain <code>mise reshim</code> keeps them.
+      </div>
 
       <h3>Where records go</h3>
       <p>The vault&rsquo;s name is its repository&rsquo;s name without <code>-vault</code> at the end. In a fresh sandbox it becomes lore&rsquo;s default vault, so <code>lore record create</code> saves there. If lore already had a default vault, that one stays the default, and <code>lore record create --vault &lt;name&gt;</code> saves to the team&rsquo;s.</p>
